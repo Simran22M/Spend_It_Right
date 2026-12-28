@@ -1,6 +1,6 @@
 streamlit
 lightgbm
-pulp
+pulp<4
 pandas
 numpy
 scikit-learn

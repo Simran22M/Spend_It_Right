@@ -99,7 +99,10 @@ Campaign spending plan produced by `planner/plan.py`.
 | `total_spend` | number | Sum of `spend` across `items`; must be `<= budget` |
 | `total_range` | object | Combined outcome range `{ "low": number, "expected": number, "high": number }` (estimated via simulation, not a naive sum of individual lows/highs) |
 | `left_out` | array of objects | Creators not selected: `[{ "creator_id": string, "reason": string }]` |
+| `given_up` | array of strings | Concrete trade-offs (left-out creators, capped posts, unspent budget) |
+| `disagreements` | array of strings | Plain-language notes for active agent disagreements and how rules settled them |
 | `could_be_wrong_if` | array of strings | Key assumptions or risks that could invalidate the plan |
+| `unbookable_reason` | string (optional) | Only present when `items` is empty; clearly explains why nothing could be booked |
 
 ### Each object in `items`
 
@@ -113,5 +116,6 @@ Campaign spending plan produced by `planner/plan.py`.
 | `high` | number | High-end expected views for the booked posts |
 | `reason` | string | Plain-language explanation referencing model/agent facts |
 | `risk` | string | Concise risk level/note (e.g., `"low"`, `"medium"`, `"high"` or short phrase) |
+| `could_be_wrong_if` | array of strings | Creator-specific risks or conditions that would prove this booking wrong |
 
 **Constraints:** `0 <= low <= expected <= high` on every item and on `total_range`. All prices reflected in `spend`, `budget`, and `total_spend` are assumed/simulated INR figures unless provided by the manager.
