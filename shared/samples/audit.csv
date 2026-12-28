@@ -1,0 +1,6 @@
+creator_id,status,reasons,brand_tags
+creator_001,ok,FAKE SAMPLE: Consistent engagement ratios and regular posting cadence,skincare;tutorials;student_friendly
+creator_002,ok,FAKE SAMPLE: Healthy like and comment ratios across recent posts,sunscreen;skincare;reviews
+creator_003,exclude,FAKE SAMPLE: Low like-to-view ratio worth checking and off-brand content mix for sunscreen goal,fitness;supplements
+creator_004,ok,FAKE SAMPLE: Stable performance with no unusual spikes detected,skincare;budget_friendly
+creator_005,check,FAKE SAMPLE: Short history and one large view jump worth checking before larger spend,college_lifestyle;daily_routine

@@ -1,0 +1,6 @@
+creator_id,topic,p10_views,p50_views,p90_views,recent_avg_views,n_past_posts
+creator_001,skincare,90000,130000,175000,118000,42
+creator_002,sunscreen,90000,170000,270000,145000,18
+creator_003,fitness,60000,100000,150000,105000,35
+creator_004,skincare,80000,120000,170000,112000,31
+creator_005,college_lifestyle,45000,85000,135000,72000,12

@@ -1,0 +1,11 @@
+creator_id,post_id,published_at,text,topic,views,likes,comments,followers,stats_recorded_at
+creator_001,post_0001,2026-10-02T10:00:00Z,FAKE SAMPLE: Simple morning skincare routine for humid weather,skincare,120000,8400,320,250000,2026-10-31T00:00:00Z
+creator_001,post_0002,2026-10-18T11:30:00Z,FAKE SAMPLE: Lightweight gel cleanser review under 500,skincare,138000,9100,410,250000,2026-10-31T00:00:00Z
+creator_002,post_0003,2026-10-05T14:00:00Z,FAKE SAMPLE: Quick sunscreen reapplication tips for college days,sunscreen,165000,12100,590,180000,2026-10-31T00:00:00Z
+creator_002,post_0004,2026-10-21T15:15:00Z,FAKE SAMPLE: Comparing matte vs dewy SPF 50 finishes,sunscreen,142000,9800,430,180000,2026-10-31T00:00:00Z
+creator_003,post_0005,2026-10-08T08:00:00Z,FAKE SAMPLE: Gym bag essentials and protein shake mix,fitness,98000,1100,18,310000,2026-10-31T00:00:00Z
+creator_003,post_0006,2026-10-20T09:00:00Z,FAKE SAMPLE: Home workout challenge day 1,fitness,112000,1300,22,310000,2026-10-31T00:00:00Z
+creator_004,post_0007,2026-10-10T16:45:00Z,FAKE SAMPLE: Budget skincare steps for oily skin,skincare,115000,7200,290,220000,2026-10-31T00:00:00Z
+creator_004,post_0008,2026-10-24T17:10:00Z,FAKE SAMPLE: Honest test of niacinamide serum after two weeks,skincare,126000,7900,340,220000,2026-10-31T00:00:00Z
+creator_005,post_0009,2026-10-12T12:20:00Z,FAKE SAMPLE: Hostel desk setup and daily commute pack,college_lifestyle,78000,5200,210,120000,2026-10-31T00:00:00Z
+creator_005,post_0010,2026-10-26T13:00:00Z,FAKE SAMPLE: What I keep in my college backpack in summer,college_lifestyle,91000,6400,275,120000,2026-10-31T00:00:00Z
