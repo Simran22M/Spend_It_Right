@@ -33,6 +33,12 @@ campaign goal disagree, the planner applies these rules deterministically.
   (default **`1` post**) and **`wide_range_max_share`** (default **`20%` of budget**,
   configurable in `make_plan`). If the creator also has `audit.status == "check"`,
   the stricter **10%** cap applies.
+- **`bolder` exception:** When the manager explicitly asks for a **bolder**
+  approach (`planner/followup.py`), the wide-range limit is lifted to up to
+  **2 posts** and **30% of the budget** with a lower uncertainty penalty. Both the
+  reply and the plan's `could_be_wrong_if` clearly tell the manager in plain
+  words that the wide-range limit is lifted (the `check` cap of 1 post / 10%
+  still applies).
 - **What the manager sees:** Recorded in `disagreements`, `reason`, `given_up`
   (noting the trimmed second post if eligible), and the item's `could_be_wrong_if`.
 

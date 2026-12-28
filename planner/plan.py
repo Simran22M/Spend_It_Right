@@ -842,6 +842,16 @@ def make_plan(
             "the actual range will be wider."
         )
     )
+    if (
+        wide_range_max_posts > DEFAULT_WIDE_RANGE_MAX_POSTS
+        or wide_range_max_share > DEFAULT_WIDE_RANGE_MAX_SHARE
+    ):
+        share_pct = int(round(wide_range_max_share * 100))
+        could_be_wrong_if.append(
+            f"The wide-range limit is lifted, so creators with wide forecast ranges "
+            f"can receive up to {wide_range_max_posts} post(s) and {share_pct}% of the "
+            "budget, increasing downside risk if their posts underperform."
+        )
     if any_simulated_price:
         could_be_wrong_if.append(
             "Creator prices in prices.csv are simulated and may differ from real market rates."
