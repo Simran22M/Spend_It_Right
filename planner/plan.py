@@ -102,7 +102,7 @@ def _extract_goal_terms(
     if isinstance(goal, dict):
         topics = {str(t).strip().lower().replace(" ", "_") for t in goal.get("topics", []) if str(t).strip()}
         tags = {str(t).strip().lower().replace(" ", "_") for t in goal.get("brand_tags", []) if str(t).strip()}
-        for key in ("audience", "kind", "creator_type"):
+        for key in ("audience", "kind", "creator_type", "creator_types"):
             val = goal.get(key)
             if isinstance(val, str) and val.strip():
                 tags |= _tokenize(val)

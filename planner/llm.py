@@ -1,0 +1,478 @@
+"""Goal understanding for Spend It Right via ``shared.llm.call_llm``.
+
+All LLM calls go strictly through ``shared.llm.call_llm(prompt)`` so the
+provider and model remain swappable from ``.env`` without changing this file.
+
+Guardrails:
+    - Never invent a campaign budget: any budget stated in the message is
+      parsed deterministically with ``parse_inr_budget()`` and cross-checked.
+      If the message contains no recognizable budget, ``budget`` stays ``None``
+      (an LLM-invented budget is rejected) and one clarifying question is asked.
+    - Never crash on API failure or malformed LLM output: fall back cleanly to
+      deterministic extraction and surface a clear ``warning`` with
+      ``used_llm=False``.
+    - Related topics from ``available_topics`` are added explicitly (e.g., a
+      sunscreen goal includes ``skincare``) and recorded in ``assumptions``.
+    - If ``result_wanted`` is not views, an assumption states explicitly that
+      the plan is currently optimised for predicted views only.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from typing import Any
+
+from shared.llm import call_llm
+
+REQUIRED_GOAL_KEYS = {
+    "budget",
+    "topics",
+    "audience",
+    "creator_types",
+    "avoid",
+    "result_wanted",
+    "assumptions",
+    "question",
+}
+
+DEFAULT_RESULT_WANTED = "views"
+
+# Editable map of closely related topic links used to expand available_topics.
+RELATED_TOPICS: dict[str, tuple[str, ...]] = {
+    "sunscreen": ("skincare", "spf", "beauty"),
+    "spf": ("sunscreen", "skincare"),
+    "skincare": ("sunscreen", "beauty"),
+    "serum": ("skincare",),
+    "moisturizer": ("skincare",),
+    "cleanser": ("skincare",),
+    "college": ("college_lifestyle", "student_lifestyle"),
+    "student": ("college_lifestyle", "student_lifestyle"),
+    "students": ("college_lifestyle", "student_lifestyle"),
+    "hostel": ("college_lifestyle",),
+    "beauty": ("skincare", "makeup"),
+    "makeup": ("beauty", "skincare"),
+    "haircare": ("beauty",),
+    "shampoo": ("haircare",),
+    "gym": ("fitness",),
+    "workout": ("fitness",),
+    "protein": ("fitness",),
+}
+
+_NON_BUDGET_UNITS = r"(?!\s*(?:followers?|subscribers?|views?|likes?|comments?|posts?|reels?|videos?|days?|weeks?|months?|years?|hours?|mins?|minutes?|%|percent|spf|ml|g|gm|grams?|kg|liters?|litres?)\b)"
+
+
+def _normalize_slug(value: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "_", value.strip().lower()).strip("_")
+
+
+def _normalize_str_list(raw: Any, *, slugify: bool = False) -> list[str]:
+    if raw is None:
+        return []
+    if isinstance(raw, str):
+        items = [p.strip() for p in re.split(r"[;,]", raw) if p.strip()]
+    elif isinstance(raw, list):
+        items = [str(p).strip() for p in raw if str(p).strip()]
+    else:
+        raise ValueError(f"Expected a list of strings, got {type(raw).__name__}.")
+
+    result: list[str] = []
+    seen: set[str] = set()
+    for item in items:
+        cleaned = _normalize_slug(item) if slugify else item
+        key = cleaned.lower()
+        if cleaned and key not in seen:
+            seen.add(key)
+            result.append(cleaned)
+    return result
+
+
+def _keep_first_question(question: Any) -> str | None:
+    if question is None:
+        return None
+    text = str(question).strip()
+    if not text or text.lower() in {"none", "null", "n/a"}:
+        return None
+    if "?" in text:
+        first = text.split("?", 1)[0].strip() + "?"
+        # If there are multiple sentences before '?', keep just the question sentence
+        parts = re.split(r"(?<=[.!])\s+", first)
+        return parts[-1].strip()
+    return text
+
+
+def parse_inr_budget(text: str) -> int | None:
+    """Deterministically parse an INR campaign budget from plain text.
+
+    Supports formats such as ``10 lakh``, ``7.5 lac``, ``10L``, ``1.2 cr``,
+    ``₹10,00,000``, ``Rs. 6,00,000``, ``INR 1,000,000``, ``75k``,
+    ``50 thousand``, and plain numbers immediately following budget keywords.
+
+    Avoids misreading unrelated quantities like ``SPF 50`` or ``10k followers``.
+    Returns ``None`` if no budget is found.
+    """
+    if not isinstance(text, str) or not text.strip():
+        return None
+
+    # 1. Crore / cr (optional currency prefix)
+    m = re.search(
+        r"(?:(?:₹|rs\.?|inr)\s*)?(?<![a-z0-9.])(\d+(?:\.\d+)?)\s*(?:crores?|cr)\b"
+        + _NON_BUDGET_UNITS,
+        text,
+        flags=re.IGNORECASE,
+    )
+    if m:
+        return int(round(float(m.group(1)) * 10_000_000))
+
+    # 2. Lakh / lac / L (optional currency prefix)
+    m = re.search(
+        r"(?:(?:₹|rs\.?|inr)\s*)?(?<![a-z0-9.])(\d+(?:\.\d+)?)\s*(?:lakhs?|lacs?|l(?![a-zA-Z0-9]))"
+        + _NON_BUDGET_UNITS,
+        text,
+        flags=re.IGNORECASE,
+    )
+    if m:
+        # Guard against lowercase standalone 'l' used for liters like "2l bottle"
+        token = m.group(0)
+        if re.search(r"(?:lakhs?|lacs?)", token, re.IGNORECASE) or re.search(r"\d\s*L\b", token):
+            return int(round(float(m.group(1)) * 100_000))
+        if re.search(r"(?:₹|rs\.?|inr)", token, re.IGNORECASE):
+            return int(round(float(m.group(1)) * 100_000))
+
+    # 3. Currency symbol/prefix + numeric amount (with optional k/thousand)
+    m = re.search(
+        r"(?:₹|rs\.?|inr)\s*(\d[\d,]*(?:\.\d+)?)\s*(k|thousand)?" + _NON_BUDGET_UNITS,
+        text,
+        flags=re.IGNORECASE,
+    )
+    if m:
+        num = float(m.group(1).replace(",", ""))
+        mult = 1_000 if m.group(2) else 1
+        val = int(round(num * mult))
+        if val > 0:
+            return val
+
+    # 4. k / thousand without currency prefix (reject "10k followers", "100k views", etc.)
+    m = re.search(
+        r"(?<![a-z0-9.])(\d+(?:\.\d+)?)\s*(?:k|thousand)\b" + _NON_BUDGET_UNITS,
+        text,
+        flags=re.IGNORECASE,
+    )
+    if m:
+        return int(round(float(m.group(1)) * 1_000))
+
+    # 5. Comma-formatted number (Indian or Western grouping, e.g. 6,00,000 or 1,000,000)
+    m = re.search(
+        r"(?<![\d,.])(\d{1,3}(?:,\d{2,3})+)(?![\d,.])" + _NON_BUDGET_UNITS,
+        text,
+        flags=re.IGNORECASE,
+    )
+    if m:
+        val = int(m.group(1).replace(",", ""))
+        if val >= 1_000:
+            return val
+
+    # 6. Plain integer near explicit budget keywords
+    m = re.search(
+        r"\b(?:budget|have|spend|spending|with|around|about)\s+(?:is|of|up\s+to)?\s*(\d{4,})\b"
+        + _NON_BUDGET_UNITS,
+        text,
+        flags=re.IGNORECASE,
+    )
+    if m:
+        return int(m.group(1))
+
+    return None
+
+
+def _strip_json_fences(raw: str) -> str:
+    text = raw.strip()
+    fence = re.match(r"^```(?:json)?\s*(.*?)\s*```$", text, flags=re.DOTALL | re.IGNORECASE)
+    if fence:
+        return fence.group(1).strip()
+    return text
+
+
+def _expand_related_topics(
+    topics: list[str],
+    message: str,
+    available_topics: list[str] | None,
+    assumptions: list[str],
+) -> list[str]:
+    """Add closely related topics from ``available_topics`` and record assumptions."""
+    if not available_topics:
+        return topics
+
+    avail_map = {_normalize_slug(t): _normalize_slug(t) for t in available_topics if str(t).strip()}
+    avail_set = set(avail_map.keys())
+    expanded = list(topics)
+    seen = set(expanded)
+
+    # Seed concepts come from already-picked topics and tokens in the user message
+    msg_tokens = {tok for tok in re.split(r"[^a-z0-9]+", message.lower()) if tok}
+    seeds = list(topics) + [tok for tok in sorted(msg_tokens) if tok in RELATED_TOPICS]
+
+    for seed in seeds:
+        for related in RELATED_TOPICS.get(seed, ()):
+            rel_slug = _normalize_slug(related)
+            if rel_slug in avail_set and rel_slug not in seen:
+                expanded.append(rel_slug)
+                seen.add(rel_slug)
+                note = (
+                    f"Included related topic '{rel_slug}' from available topics "
+                    f"based on '{seed}'."
+                )
+                if note not in assumptions:
+                    assumptions.append(note)
+
+    return expanded
+
+
+def _extract_number_tokens(text: str) -> set[str]:
+    """Extract canonical numeric strings from text (commas stripped)."""
+    tokens: set[str] = set()
+    for match in re.findall(r"\d+(?:,\d+)*(?:\.\d+)?", text):
+        cleaned = match.replace(",", "")
+        if "." in cleaned:
+            cleaned = cleaned.rstrip("0").rstrip(".")
+        cleaned = cleaned.lstrip("0") or "0"
+        tokens.add(cleaned)
+    return tokens
+
+
+def _allowed_numbers_from_message(message: str, parsed_budget: int | None) -> set[str]:
+    allowed = _extract_number_tokens(message)
+    if parsed_budget is not None:
+        allowed.add(str(parsed_budget))
+    return allowed
+
+
+def _has_invented_number(text: str, allowed_numbers: set[str]) -> bool:
+    return any(num not in allowed_numbers for num in _extract_number_tokens(text))
+
+
+def _is_views_goal(result_wanted: str) -> bool:
+    return "view" in result_wanted.lower()
+
+
+def _finalize_goal(
+    data: dict[str, Any],
+    *,
+    message: str,
+    available_topics: list[str] | None,
+    used_llm: bool,
+    warning: str | None = None,
+) -> dict[str, Any]:
+    """Validate and enforce guardrails on either LLM or fallback goal output."""
+    parsed_budget = parse_inr_budget(message)
+    assumptions = _normalize_str_list(data.get("assumptions"))
+    raw_question = _keep_first_question(data.get("question"))
+
+    if used_llm:
+        allowed_numbers = _allowed_numbers_from_message(message, parsed_budget)
+        assumptions = [a for a in assumptions if not _has_invented_number(a, allowed_numbers)]
+        if raw_question is not None and _has_invented_number(raw_question, allowed_numbers):
+            raw_question = None
+
+    raw_budget = data.get("budget")
+    if parsed_budget is not None:
+        budget: int | None = parsed_budget
+    elif raw_budget is not None:
+        # Never allow the LLM to invent a budget that was not in the user's message.
+        budget = None
+        note = "Ignored a budget figure that was not stated in the manager's message."
+        if note not in assumptions:
+            assumptions.append(note)
+    else:
+        budget = None
+
+    topics = _normalize_str_list(data.get("topics"), slugify=True)
+    topics = _expand_related_topics(topics, message, available_topics, assumptions)
+
+    audience = str(data.get("audience") or "").strip()
+    if not audience:
+        audience = "general audience"
+        note = "No specific audience was stated; assumed a general audience."
+        if note not in assumptions:
+            assumptions.append(note)
+
+    creator_types = _normalize_str_list(data.get("creator_types"), slugify=True)
+    avoid = _normalize_str_list(data.get("avoid"), slugify=True)
+
+    result_wanted = str(data.get("result_wanted") or "").strip()
+    if not result_wanted:
+        result_wanted = DEFAULT_RESULT_WANTED
+        note = "No target metric was specified; assumed goal is maximizing predicted views."
+        if note not in assumptions:
+            assumptions.append(note)
+
+    if not _is_views_goal(result_wanted):
+        note = (
+            f"The plan is currently optimised for predicted views only, "
+            f"not '{result_wanted}'."
+        )
+        if note not in assumptions:
+            assumptions.append(note)
+
+    question = raw_question
+    if budget is None:
+        assumptions_note = "No campaign budget was stated in the message."
+        if assumptions_note not in assumptions:
+            assumptions.append(assumptions_note)
+        if question is None:
+            question = "What is your total campaign budget in INR?"
+
+    return {
+        "budget": budget,
+        "topics": topics,
+        "audience": audience,
+        "creator_types": creator_types,
+        "avoid": avoid,
+        "result_wanted": result_wanted,
+        "assumptions": assumptions,
+        "question": question,
+        "used_llm": used_llm,
+        "warning": warning,
+    }
+
+
+def _fallback_parse(
+    message: str, available_topics: list[str] | None, warning: str
+) -> dict[str, Any]:
+    """Deterministic fallback when the LLM API fails or returns invalid output."""
+    lower = message.lower()
+    topics: list[str] = []
+    seen: set[str] = set()
+
+    # Match available topics mentioned directly in the message
+    for raw_topic in available_topics or []:
+        slug = _normalize_slug(raw_topic)
+        phrase = slug.replace("_", " ")
+        if slug and (slug in lower or phrase in lower) and slug not in seen:
+            topics.append(slug)
+            seen.add(slug)
+
+    # Also match known seed keywords even if available_topics wasn't passed
+    if not topics:
+        for tok in re.split(r"[^a-z0-9]+", lower):
+            if tok in RELATED_TOPICS and tok not in seen:
+                topics.append(tok)
+                seen.add(tok)
+
+    audience = ""
+    aud_match = re.search(
+        r"\bfor\s+([a-z][a-z\s]{1,40}?)(?:\s+(?:and|with|to|in|on)\b|[.,;!?]|$)",
+        lower,
+    )
+    if aud_match:
+        audience = aud_match.group(1).strip()
+
+    result_wanted = DEFAULT_RESULT_WANTED
+    for kw in ("sales", "conversions", "installs", "signups", "engagement", "likes", "comments"):
+        if re.search(rf"\b{kw}\b", lower):
+            result_wanted = kw
+            break
+
+    raw = {
+        "budget": parse_inr_budget(message),
+        "topics": topics,
+        "audience": audience,
+        "creator_types": [],
+        "avoid": [],
+        "result_wanted": result_wanted,
+        "assumptions": [
+            "Parsed goal using simple keyword fallback because the LLM was unavailable or returned invalid output."
+        ],
+        "question": None,
+    }
+    return _finalize_goal(
+        raw,
+        message=message,
+        available_topics=available_topics,
+        used_llm=False,
+        warning=warning,
+    )
+
+
+def _build_prompt(message: str, available_topics: list[str] | None) -> str:
+    topics_line = (
+        f"Available topics in our data: {', '.join(sorted({_normalize_slug(t) for t in available_topics}))}\n"
+        if available_topics
+        else "No fixed topic list provided.\n"
+    )
+    return (
+        "You help a brand manager plan a creator campaign.\n"
+        "Read the short campaign goal below and return ONLY valid JSON (no markdown fences, no extra text).\n"
+        "Rules:\n"
+        "- Return 'budget' as an integer in INR (e.g. 1000000 for 10 lakh), or null if no budget is given.\n"
+        "- Do NOT invent a budget or any number not present in the goal. Use null if no budget is given.\n"
+        "- Make sensible assumptions for missing details and list them in 'assumptions'.\n"
+        "- Include closely related topics from the available topics list if relevant.\n"
+        "- Ask at most ONE short question in 'question' ONLY if different answers would change the plan; otherwise use null.\n"
+        "- Include exact keys: budget, topics, audience, creator_types, avoid, result_wanted, assumptions, question.\n"
+        f"{topics_line}"
+        f"Goal: {message.strip()}\n"
+    )
+
+
+def _validate_llm_payload(payload: Any) -> dict[str, Any]:
+    if not isinstance(payload, dict):
+        raise ValueError("LLM output must be a JSON object.")
+
+    missing = REQUIRED_GOAL_KEYS - set(payload.keys())
+    if missing:
+        raise ValueError(f"LLM output is missing required key(s): {sorted(missing)}")
+
+    budget = payload["budget"]
+    if budget is not None:
+        if isinstance(budget, str):
+            parsed_str_budget = parse_inr_budget(budget)
+            if parsed_str_budget is None:
+                raise ValueError("budget must be a number or null.")
+            payload["budget"] = parsed_str_budget
+        elif isinstance(budget, bool) or not isinstance(budget, (int, float)):
+            raise ValueError("budget must be a number or null.")
+        elif budget < 0:
+            raise ValueError("budget must be non-negative.")
+
+    for list_key in ("topics", "creator_types", "avoid", "assumptions"):
+        if not isinstance(payload[list_key], list):
+            raise ValueError(f"'{list_key}' must be a list.")
+
+    return payload
+
+
+def parse_goal(
+    message: str,
+    *,
+    available_topics: list[str] | None = None,
+) -> dict[str, Any]:
+    """Turn a 1-2 sentence campaign goal into a validated structured dict.
+
+    Uses ``shared.llm.call_llm()`` for language understanding, cross-checks all
+    budget parsing deterministically, and falls back gracefully if the LLM call
+    fails or returns invalid JSON.
+    """
+    if not isinstance(message, str) or not message.strip():
+        raise ValueError("message must be a non-empty string.")
+
+    prompt = _build_prompt(message, available_topics)
+    try:
+        raw_reply = call_llm(prompt)
+        cleaned = _strip_json_fences(raw_reply)
+        parsed = json.loads(cleaned)
+        validated = _validate_llm_payload(parsed)
+    except Exception as exc:
+        warning = (
+            f"LLM goal parsing unavailable ({type(exc).__name__}); "
+            "used deterministic fallback instead."
+        )
+        return _fallback_parse(message, available_topics, warning=warning)
+
+    return _finalize_goal(
+        validated,
+        message=message,
+        available_topics=available_topics,
+        used_llm=True,
+        warning=None,
+    )
