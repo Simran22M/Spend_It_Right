@@ -308,4 +308,42 @@ def test_explain_plan_handles_api_failure() -> None:
     assert res["used_llm"] is False
     assert res["rejected_numbers"] == []
     assert "RuntimeError" in res["warning"]
-    assert "No creators could be booked" in res["text"]
+    assert "no creators" in res["text"].lower()
+    assert "simulated" in res["text"].lower()
+    assert "monte carlo" not in res["text"].lower()
+    assert "split-normal" not in res["text"].lower()
+    assert len(res["text"].split()) <= 120
+
+
+def test_explain_plan_offline_fallback_is_short_plain_and_grounded() -> None:
+    preds = pd.read_csv(SAMPLES_DIR / "predictions.csv")
+    trends = pd.read_csv(SAMPLES_DIR / "trends.csv")
+    audit = pd.read_csv(SAMPLES_DIR / "audit.csv")
+    prices = pd.read_csv(SAMPLES_DIR / "prices.csv")
+    goal = {"topics": ["sunscreen", "skincare"], "audience": "college students"}
+    plan = make_plan(1_000_000, goal, preds, trends, audit, prices)
+
+    with patch("planner.llm.call_llm", side_effect=RuntimeError("offline")):
+        res = explain_plan(plan)
+
+    text = res["text"]
+    lower = text.lower()
+    assert res["used_llm"] is False
+    assert len(text.split()) <= 120
+    # Starts with spend, expected views + range, and who to back
+    first_sentence = text.split(".", 1)[0]
+    assert str(plan["total_spend"]) in first_sentence
+    assert str(plan["total_range"]["expected"]) in first_sentence
+    assert str(plan["total_range"]["low"]) in first_sentence
+    assert str(plan["total_range"]["high"]) in first_sentence
+    assert "Back:" in text
+    for item in plan["items"]:
+        assert item["creator_id"] in text
+    assert "main trade-off:" in lower
+    assert "main risk:" in lower
+    assert "simulated" in lower
+    assert "monte carlo" not in lower
+    assert "split-normal" not in lower
+    # Every number in the fallback summary must be grounded in plan.json
+    allowed = collect_allowed_numbers(plan)
+    assert find_ungrounded_numbers(text, allowed) == []

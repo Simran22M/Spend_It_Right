@@ -304,9 +304,30 @@ def find_ungrounded_numbers(text: str, allowed_numbers: set[str]) -> list[str]:
     return ungrounded
 
 
+_JARGON_TERMS = ("monte carlo", "split-normal", "split normal", "percentile", "pulp", "optimizer")
+
+
+def _clean_plain_line(text: str) -> str:
+    """Shorten a plan note by keeping its first sentence if jargon-free."""
+    first = text.strip().split(". ", 1)[0].rstrip(".")
+    return f"{first}." if first else ""
+
+
+def _pick_main_risk(plan: dict[str, Any]) -> str:
+    """Pick the most informative plain-language risk without technical jargon."""
+    candidates = plan.get("could_be_wrong_if", [])
+    for entry in candidates:
+        lower = str(entry).lower()
+        if any(term in lower for term in _JARGON_TERMS):
+            continue
+        if "simulated" in lower and "price" in lower:
+            continue
+        return _clean_plain_line(str(entry))
+    return "If posts move together across creators, the real view range could be wider."
+
+
 def _deterministic_plan_summary(plan: dict[str, Any]) -> str:
-    """Plain-language summary built strictly from ``plan.json`` fields."""
-    lines: list[str] = []
+    """Short plain-language summary (<= ~120 words) built strictly from ``plan.json``."""
     items = plan.get("items", [])
     budget = plan.get("budget")
     total_spend = plan.get("total_spend")
@@ -316,48 +337,44 @@ def _deterministic_plan_summary(plan: dict[str, Any]) -> str:
         reason = plan.get("unbookable_reason") or (
             f"No creators could be booked under budget {budget}."
         )
-        lines.append(reason)
-    else:
-        lines.append(
-            f"Plan as of {plan.get('as_of')}: spend {total_spend} out of budget {budget} "
-            f"across {len(items)} creator(s). Estimated total views: "
-            f"{total_range.get('expected')} (range {total_range.get('low')} to "
-            f"{total_range.get('high')})."
+        return (
+            f"Spend {total_spend} of {budget}; no creators booked. "
+            f"Expected views: {total_range.get('expected', 0)} "
+            f"(range {total_range.get('low', 0)} to {total_range.get('high', 0)}). "
+            f"{_clean_plain_line(str(reason))} "
+            "Prices are simulated."
         )
-        for item in items:
-            falsifiers = " ".join(item.get("could_be_wrong_if", []))
-            lines.append(
-                f"- {item['creator_id']}: {item['posts']} post(s), spend {item['spend']}, "
-                f"expected views {item['expected']} ({item['low']} to {item['high']}), "
-                f"risk {item['risk']}. {item['reason']} Could be wrong if: {falsifiers}"
-            )
 
-    if plan.get("disagreements"):
-        lines.append("Agent disagreements:")
-        for entry in plan["disagreements"]:
-            lines.append(f"- {entry}")
+    booked_parts = [
+        f"{item['creator_id']} ({item['posts']} post{'s' if item['posts'] != 1 else ''}, spend {item['spend']})"
+        for item in items
+    ]
+    lines = [
+        f"Spend {total_spend} of budget {budget} for expected {total_range.get('expected')} views "
+        f"(range {total_range.get('low')} to {total_range.get('high')}). "
+        f"Back: {', '.join(booked_parts)}."
+    ]
 
-    if plan.get("given_up"):
-        lines.append("What was given up:")
-        for entry in plan["given_up"]:
-            lines.append(f"- {entry}")
+    given_up = plan.get("given_up", [])
+    if given_up:
+        lines.append(f"Main trade-off: {_clean_plain_line(str(given_up[0]))}")
 
-    if plan.get("could_be_wrong_if"):
-        lines.append("What could prove this plan wrong:")
-        for entry in plan["could_be_wrong_if"]:
-            lines.append(f"- {entry}")
+    main_risk = _pick_main_risk(plan)
+    lines.append(f"Main risk: {main_risk}")
+    lines.append("Note: all creator prices are simulated.")
 
-    return "\n".join(lines)
+    return " ".join(lines)
 
 
 def explain_plan(
     plan: dict[str, Any],
     message: str = "",
 ) -> dict[str, Any]:
-    """Rephrase ``plan.json`` facts in plain language via ``shared.llm.call_llm``.
+    """Rephrase ``plan.json`` facts in short, plain language via ``shared.llm.call_llm``.
 
-    Rejects any LLM reply containing a number that is not present in ``plan``
-    or the manager's ``message``, falling back to a deterministic summary.
+    Targets at most ~120 words for a non-technical manager, avoids technical
+    jargon, notes that prices are simulated, and rejects any LLM reply
+    containing a number not present in ``plan`` or ``message``.
     """
     if not isinstance(plan, dict):
         raise TypeError("plan must be a dict.")
@@ -365,15 +382,17 @@ def explain_plan(
     allowed_numbers = collect_allowed_numbers(plan, message)
     plan_json = json.dumps(plan, indent=2)
     prompt = (
-        "You are explaining a campaign spending plan to a non-technical brand manager.\n"
-        "Rephrase ONLY the facts present in the plan JSON below.\n"
+        "Write a SHORT, plain-language summary of this campaign plan for a non-technical brand manager.\n"
         "STRICT RULES:\n"
-        "- Copy every number EXACTLY as it appears in plan.json. Do NOT convert numbers "
-        "to lakh or crore, do NOT round, do NOT calculate totals/differences/percentages, "
-        "and do NOT add any new numbers.\n"
-        "- Do NOT invent facts, recommendations, or timelines.\n"
-        "- Clearly cover what was booked (or why nothing could be booked), any agent "
-        "disagreements, what was given up, and what could prove the plan wrong.\n"
+        "- Maximum 120 words total (aim for 70-110 words).\n"
+        "- Start immediately with: total spend (and budget), total expected views with its low-high range, "
+        "and who to back (creator ID, posts, spend).\n"
+        "- Then add one short sentence for the main thing given up, and one for the main risk.\n"
+        "- Explicitly say that creator prices are simulated.\n"
+        "- Do NOT use technical words such as Monte Carlo, split-normal, percentile, optimizer, PuLP, p10, p50, or p90.\n"
+        "- Copy every number EXACTLY as it appears in plan.json. Do NOT convert numbers to lakh or crore, "
+        "do NOT round, do NOT calculate totals/differences/percentages, and do NOT invent any numbers.\n"
+        "- If items is empty, clearly state why nothing could be booked.\n"
         f"Plan JSON:\n{plan_json}\n"
     )
     if message.strip():
