@@ -251,6 +251,168 @@ def _has_invented_number(text: str, allowed_numbers: set[str]) -> bool:
     return any(num not in allowed_numbers for num in _extract_number_tokens(text))
 
 
+def _has_invented_number(text: str, allowed_numbers: set[str]) -> bool:
+    return any(num not in allowed_numbers for num in _extract_number_tokens(text))
+
+
+def _canonicalize_number(token: str) -> str:
+    cleaned = token.replace(",", "")
+    if "." in cleaned:
+        cleaned = cleaned.rstrip("0").rstrip(".")
+    return cleaned.lstrip("0") or "0"
+
+
+def collect_allowed_numbers(
+    plan: dict[str, Any],
+    message: str = "",
+) -> set[str]:
+    """Collect every canonical number present in ``plan`` or ``message``."""
+    allowed: set[str] = set()
+
+    def _walk(node: Any) -> None:
+        if node is None or isinstance(node, bool):
+            return
+        if isinstance(node, (int, float)):
+            allowed.add(_canonicalize_number(str(node)))
+        elif isinstance(node, str):
+            allowed.update(_extract_number_tokens(node))
+        elif isinstance(node, list):
+            for entry in node:
+                _walk(entry)
+        elif isinstance(node, dict):
+            for value in node.values():
+                _walk(value)
+
+    _walk(plan)
+    if message:
+        allowed.update(_extract_number_tokens(message))
+        parsed_budget = parse_inr_budget(message)
+        if parsed_budget is not None:
+            allowed.add(str(parsed_budget))
+    return allowed
+
+
+def find_ungrounded_numbers(text: str, allowed_numbers: set[str]) -> list[str]:
+    """Return raw number tokens in ``text`` not present in ``allowed_numbers``."""
+    ungrounded: list[str] = []
+    seen: set[str] = set()
+    for raw in re.findall(r"\d+(?:,\d+)*(?:\.\d+)?", text):
+        canon = _canonicalize_number(raw)
+        if canon not in allowed_numbers and canon not in seen:
+            seen.add(canon)
+            ungrounded.append(raw)
+    return ungrounded
+
+
+def _deterministic_plan_summary(plan: dict[str, Any]) -> str:
+    """Plain-language summary built strictly from ``plan.json`` fields."""
+    lines: list[str] = []
+    items = plan.get("items", [])
+    budget = plan.get("budget")
+    total_spend = plan.get("total_spend")
+    total_range = plan.get("total_range", {})
+
+    if not items:
+        reason = plan.get("unbookable_reason") or (
+            f"No creators could be booked under budget {budget}."
+        )
+        lines.append(reason)
+    else:
+        lines.append(
+            f"Plan as of {plan.get('as_of')}: spend {total_spend} out of budget {budget} "
+            f"across {len(items)} creator(s). Estimated total views: "
+            f"{total_range.get('expected')} (range {total_range.get('low')} to "
+            f"{total_range.get('high')})."
+        )
+        for item in items:
+            falsifiers = " ".join(item.get("could_be_wrong_if", []))
+            lines.append(
+                f"- {item['creator_id']}: {item['posts']} post(s), spend {item['spend']}, "
+                f"expected views {item['expected']} ({item['low']} to {item['high']}), "
+                f"risk {item['risk']}. {item['reason']} Could be wrong if: {falsifiers}"
+            )
+
+    if plan.get("disagreements"):
+        lines.append("Agent disagreements:")
+        for entry in plan["disagreements"]:
+            lines.append(f"- {entry}")
+
+    if plan.get("given_up"):
+        lines.append("What was given up:")
+        for entry in plan["given_up"]:
+            lines.append(f"- {entry}")
+
+    if plan.get("could_be_wrong_if"):
+        lines.append("What could prove this plan wrong:")
+        for entry in plan["could_be_wrong_if"]:
+            lines.append(f"- {entry}")
+
+    return "\n".join(lines)
+
+
+def explain_plan(
+    plan: dict[str, Any],
+    message: str = "",
+) -> dict[str, Any]:
+    """Rephrase ``plan.json`` facts in plain language via ``shared.llm.call_llm``.
+
+    Rejects any LLM reply containing a number that is not present in ``plan``
+    or the manager's ``message``, falling back to a deterministic summary.
+    """
+    if not isinstance(plan, dict):
+        raise TypeError("plan must be a dict.")
+
+    allowed_numbers = collect_allowed_numbers(plan, message)
+    plan_json = json.dumps(plan, indent=2)
+    prompt = (
+        "You are explaining a campaign spending plan to a non-technical brand manager.\n"
+        "Rephrase ONLY the facts present in the plan JSON below.\n"
+        "STRICT RULES:\n"
+        "- Copy every number EXACTLY as it appears in plan.json. Do NOT convert numbers "
+        "to lakh or crore, do NOT round, do NOT calculate totals/differences/percentages, "
+        "and do NOT add any new numbers.\n"
+        "- Do NOT invent facts, recommendations, or timelines.\n"
+        "- Clearly cover what was booked (or why nothing could be booked), any agent "
+        "disagreements, what was given up, and what could prove the plan wrong.\n"
+        f"Plan JSON:\n{plan_json}\n"
+    )
+    if message.strip():
+        prompt += f"Manager's message: {message.strip()}\n"
+
+    try:
+        reply = call_llm(prompt)
+    except Exception as exc:
+        return {
+            "text": _deterministic_plan_summary(plan),
+            "used_llm": False,
+            "rejected_numbers": [],
+            "warning": (
+                f"LLM explanation unavailable ({type(exc).__name__}); "
+                "used deterministic summary instead."
+            ),
+        }
+
+    ungrounded = find_ungrounded_numbers(reply, allowed_numbers)
+    if ungrounded:
+        return {
+            "text": _deterministic_plan_summary(plan),
+            "used_llm": False,
+            "rejected_numbers": ungrounded,
+            "warning": (
+                "Rejected LLM reply containing number(s) not in plan.json or "
+                f"the manager's message: {', '.join(ungrounded)}; "
+                "used deterministic summary instead."
+            ),
+        }
+
+    return {
+        "text": reply,
+        "used_llm": True,
+        "rejected_numbers": [],
+        "warning": None,
+    }
+
+
 def _is_views_goal(result_wanted: str) -> bool:
     return "view" in result_wanted.lower()
 

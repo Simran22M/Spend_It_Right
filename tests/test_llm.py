@@ -9,7 +9,13 @@ from unittest.mock import patch
 import pandas as pd
 import pytest
 
-from planner.llm import parse_goal, parse_inr_budget
+from planner.llm import (
+    collect_allowed_numbers,
+    explain_plan,
+    find_ungrounded_numbers,
+    parse_goal,
+    parse_inr_budget,
+)
 from planner.plan import make_plan
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -244,3 +250,62 @@ def test_parsed_goal_plugs_directly_into_make_plan() -> None:
     c1 = next(i for i in plan["items"] if i["creator_id"] == "creator_001")
     assert "strong brand fit" in c1["reason"]
     assert plan["total_spend"] <= goal["budget"]
+
+
+def test_explain_plan_accepts_grounded_numbers_only() -> None:
+    preds = pd.read_csv(SAMPLES_DIR / "predictions.csv")
+    trends = pd.read_csv(SAMPLES_DIR / "trends.csv")
+    audit = pd.read_csv(SAMPLES_DIR / "audit.csv")
+    prices = pd.read_csv(SAMPLES_DIR / "prices.csv")
+    goal = {"topics": ["sunscreen", "skincare"], "audience": "college students"}
+    plan = make_plan(1_000_000, goal, preds, trends, audit, prices)
+
+    grounded_reply = (
+        f"With budget {plan['budget']}, total spend is {plan['total_spend']} "
+        f"for an expected {plan['total_range']['expected']} views "
+        f"(range {plan['total_range']['low']} to {plan['total_range']['high']})."
+    )
+    with patch("planner.llm.call_llm", return_value=grounded_reply):
+        res = explain_plan(plan, message="We have 10 lakh")
+
+    assert res["used_llm"] is True
+    assert res["rejected_numbers"] == []
+    assert res["warning"] is None
+    assert res["text"] == grounded_reply
+
+    # Rejects reply containing any number not in plan.json or manager's message
+    bad_reply = (
+        f"Spend {plan['total_spend']} over 37 weeks to reach 1,500,000 views "
+        "for a 77% boost."
+    )
+    with patch("planner.llm.call_llm", return_value=bad_reply):
+        rejected = explain_plan(plan, message="We have 10 lakh")
+
+    assert rejected["used_llm"] is False
+    assert rejected["rejected_numbers"] == ["37", "1,500,000", "77"]
+    assert rejected["warning"] is not None
+    assert "Rejected LLM reply" in rejected["warning"]
+    # Fallback text contains real plan facts, not the rejected numbers
+    assert "1,500,000" not in rejected["text"]
+    assert "77%" not in rejected["text"]
+
+    # Manager's message numbers are allowed; lakh conversion is rejected if not in message
+    plan_8l = make_plan(800_000, goal, preds, trends, audit, prices)
+    allowed_no_msg = collect_allowed_numbers(plan_8l, message="")
+    assert find_ungrounded_numbers("Budget 8 lakh", allowed_no_msg) == ["8"]
+
+
+def test_explain_plan_handles_api_failure() -> None:
+    preds = pd.read_csv(SAMPLES_DIR / "predictions.csv")
+    trends = pd.read_csv(SAMPLES_DIR / "trends.csv")
+    audit = pd.read_csv(SAMPLES_DIR / "audit.csv")
+    prices = pd.read_csv(SAMPLES_DIR / "prices.csv")
+    plan = make_plan(100_000, {"topics": ["sunscreen"]}, preds, trends, audit, prices)
+
+    with patch("planner.llm.call_llm", side_effect=RuntimeError("timeout")):
+        res = explain_plan(plan)
+
+    assert res["used_llm"] is False
+    assert res["rejected_numbers"] == []
+    assert "RuntimeError" in res["warning"]
+    assert "No creators could be booked" in res["text"]

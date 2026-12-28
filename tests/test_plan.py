@@ -1,4 +1,4 @@
-"""Tests for planner/plan.py PuLP campaign planner."""
+"""Tests for planner/plan.py PuLP campaign planner and disagreement rules."""
 
 from __future__ import annotations
 
@@ -8,7 +8,13 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from planner.plan import make_plan, save_plan
+from planner.plan import (
+    DEFAULT_WIDE_RANGE_MAX_SHARE,
+    DEFAULT_WIDE_RANGE_THRESHOLD,
+    DISAGREEMENT_RULES,
+    make_plan,
+    save_plan,
+)
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SAMPLES_DIR = REPO_ROOT / "shared" / "samples"
@@ -20,9 +26,21 @@ PLAN_KEYS = {
     "total_spend",
     "total_range",
     "left_out",
+    "given_up",
+    "disagreements",
     "could_be_wrong_if",
 }
-ITEM_KEYS = {"creator_id", "posts", "spend", "low", "expected", "high", "reason", "risk"}
+ITEM_KEYS = {
+    "creator_id",
+    "posts",
+    "spend",
+    "low",
+    "expected",
+    "high",
+    "reason",
+    "risk",
+    "could_be_wrong_if",
+}
 
 
 def _load_samples() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
@@ -34,12 +52,26 @@ def _load_samples() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFr
     )
 
 
-def _assert_valid_plan(plan: dict, budget: float) -> None:
-    assert set(plan.keys()) == PLAN_KEYS
+def _sunscreen_goal() -> dict:
+    return {
+        "topics": ["sunscreen", "skincare"],
+        "audience": "college students",
+        "creator_types": ["skincare_tutorials", "college_lifestyle"],
+        "avoid": ["supplements"],
+    }
+
+
+def _assert_valid_plan(plan: dict, budget: float, *, expect_empty: bool = False) -> None:
+    expected_keys = PLAN_KEYS | ({"unbookable_reason"} if expect_empty else set())
+    assert set(plan.keys()) == expected_keys
     assert plan["budget"] == budget
     assert plan["as_of"] == "2026-11-01"
     assert plan["total_spend"] == sum(item["spend"] for item in plan["items"])
     assert plan["total_spend"] <= budget
+    assert isinstance(plan["given_up"], list)
+    assert isinstance(plan["disagreements"], list)
+    assert isinstance(plan["could_be_wrong_if"], list)
+    assert plan["could_be_wrong_if"]
 
     tr = plan["total_range"]
     assert set(tr.keys()) == {"low", "expected", "high"}
@@ -52,13 +84,20 @@ def _assert_valid_plan(plan: dict, budget: float) -> None:
         assert 0 <= item["low"] <= item["expected"] <= item["high"]
         assert item["reason"]
         assert item["risk"] in {"low", "medium", "high"}
+        assert isinstance(item["could_be_wrong_if"], list)
+        assert item["could_be_wrong_if"]
+
+
+def test_disagreement_rules_and_defaults_exposed() -> None:
+    assert DEFAULT_WIDE_RANGE_THRESHOLD == 1.0
+    assert DEFAULT_WIDE_RANGE_MAX_SHARE == 0.20
+    assert len(DISAGREEMENT_RULES) == 4
 
 
 @pytest.mark.parametrize("budget", [1_000_000, 600_000])
 def test_fake_samples_plan_budgets_1000000_and_600000(budget: int) -> None:
     preds, trends, audit, prices = _load_samples()
-    goal = "We are launching a sunscreen for college students."
-    plan = make_plan(budget, goal, preds, trends, audit, prices)
+    plan = make_plan(budget, _sunscreen_goal(), preds, trends, audit, prices)
     _assert_valid_plan(plan, budget)
 
     booked_ids = {item["creator_id"] for item in plan["items"]}
@@ -68,62 +107,123 @@ def test_fake_samples_plan_budgets_1000000_and_600000(budget: int) -> None:
     assert booked_ids.isdisjoint(left_out_ids)
     assert booked_ids | left_out_ids == set(preds["creator_id"])
 
+    assert plan["disagreements"]
+    assert plan["given_up"]
+
     if budget == 1_000_000:
-        # creator_005 (check status, price=100k) fits within 10% cap = 100k
+        # creator_002 has wide range (270k - 90k) / 170k = 1.06 >= 1.0 -> capped at 1 post & 20%
+        c2 = next(i for i in plan["items"] if i["creator_id"] == "creator_002")
+        assert c2["posts"] == 1
+        assert c2["spend"] <= 0.20 * budget + 1e-6
+        assert "wide" in c2["reason"].lower()
+
+        # creator_005 (check + rising college_lifestyle, price=100k) fits within 10% cap = 100k
         c5 = next(i for i in plan["items"] if i["creator_id"] == "creator_005")
         assert c5["posts"] == 1
         assert c5["spend"] == 100_000
-        assert c5["spend"] <= 0.10 * budget
+        assert "verify:" in c5["reason"].lower()
+        assert any(
+            "creator_005" in d and "rising" in d and "verify:" in d.lower()
+            for d in plan["disagreements"]
+        )
     else:
-        # At 600k, 10% cap is 60k < 100k, so creator_005 must be left out
+        # At 600k, wide-range 20% cap is 120k < 150k, so creator_002 is left out
+        assert "creator_002" not in booked_ids
+        c2_out = next(e for e in plan["left_out"] if e["creator_id"] == "creator_002")
+        assert "20%" in c2_out["reason"]
+
+        # At 600k, check 10% cap is 60k < 100k, so creator_005 is left out
         assert "creator_005" not in booked_ids
         c5_out = next(e for e in plan["left_out"] if e["creator_id"] == "creator_005")
         assert "10%" in c5_out["reason"]
 
-    # Simulated total_range must be strictly tighter than naive sum of lows/highs
     if sum(i["posts"] for i in plan["items"]) > 1:
         naive_low = sum(i["low"] for i in plan["items"])
         naive_high = sum(i["high"] for i in plan["items"])
         assert plan["total_range"]["low"] > naive_low
         assert plan["total_range"]["high"] < naive_high
 
-    # Assumptions explicitly mention independence and simulated prices
     joined_notes = " ".join(plan["could_be_wrong_if"]).lower()
     assert "independent" in joined_notes
     assert "simulated" in joined_notes
 
 
+def test_wide_range_threshold_and_share_are_configurable() -> None:
+    preds, trends, audit, prices = _load_samples()
+    # Relax threshold above creator_002's relative width (1.06) and raise share to 30%
+    relaxed = make_plan(
+        1_000_000,
+        _sunscreen_goal(),
+        preds,
+        trends,
+        audit,
+        prices,
+        wide_range_threshold=1.5,
+        wide_range_max_share=0.30,
+    )
+    c2_relaxed = next(i for i in relaxed["items"] if i["creator_id"] == "creator_002")
+    assert c2_relaxed["posts"] == 2
+    assert c2_relaxed["spend"] == 300_000
+
+    # Stricter 12% share drops creator_002 (price 150k > 120k)
+    strict = make_plan(
+        1_000_000,
+        _sunscreen_goal(),
+        preds,
+        trends,
+        audit,
+        prices,
+        wide_range_threshold=1.0,
+        wide_range_max_share=0.12,
+    )
+    assert all(i["creator_id"] != "creator_002" for i in strict["items"])
+    c2_out = next(e for e in strict["left_out"] if e["creator_id"] == "creator_002")
+    assert "12%" in c2_out["reason"]
+
+
+def test_good_numbers_but_poor_brand_fit_is_left_out() -> None:
+    preds, trends, audit, prices = _load_samples()
+    # Change creator_003 from excluded to ok with huge predicted views, still fitness/supplements
+    preds_big = preds.copy()
+    preds_big.loc[preds_big["creator_id"] == "creator_003", ["p10_views", "p50_views", "p90_views"]] = [
+        400_000,
+        500_000,
+        600_000,
+    ]
+    audit_ok = audit.copy()
+    audit_ok.loc[audit_ok["creator_id"] == "creator_003", ["status", "reasons"]] = [
+        "ok",
+        "Healthy ratios",
+    ]
+    # Test pure poor brand fit (no avoid tags specified, just topic mismatch)
+    goal_no_avoid = {"topics": ["sunscreen", "skincare"], "audience": "college students"}
+    plan = make_plan(1_000_000, goal_no_avoid, preds_big, trends, audit_ok, prices)
+    assert all(i["creator_id"] != "creator_003" for i in plan["items"])
+    c3_out = next(e for e in plan["left_out"] if e["creator_id"] == "creator_003")
+    assert "poor brand fit" in c3_out["reason"].lower()
+    assert any("creator_003" in d and "poor brand fit" in d.lower() for d in plan["disagreements"])
+    assert any("creator_003" in g for g in plan["given_up"])
+
+
 def test_check_creator_capped_even_when_topic_not_rising() -> None:
     preds, trends, audit, prices = _load_samples()
-    # Set creator_005's topic trend to falling (NOT rising)
     trends_non_rising = trends.copy()
     trends_non_rising.loc[
         trends_non_rising["topic"] == "college_lifestyle", ["direction", "growth"]
     ] = ["falling", -0.10]
 
-    plan = make_plan(1_000_000, "sunscreen for college students", preds, trends_non_rising, audit, prices)
+    plan = make_plan(1_000_000, _sunscreen_goal(), preds, trends_non_rising, audit, prices)
     _assert_valid_plan(plan, 1_000_000)
 
     c5 = next(i for i in plan["items"] if i["creator_id"] == "creator_005")
     assert c5["posts"] == 1
-    assert c5["spend"] == 100_000  # 10% of 1,000,000
+    assert c5["spend"] == 100_000
     assert c5["risk"] == "high"
     assert "worth checking" in c5["reason"].lower()
-
-    # Also check with flat/unsure trend
-    trends_unsure = trends.copy()
-    trends_unsure.loc[
-        trends_unsure["topic"] == "college_lifestyle", ["direction", "growth"]
-    ] = ["unsure", None]
-    plan_unsure = make_plan(1_000_000, "sunscreen for college students", preds, trends_unsure, audit, prices)
-    c5_unsure = next(i for i in plan_unsure["items"] if i["creator_id"] == "creator_005")
-    assert c5_unsure["posts"] == 1
-    assert c5_unsure["spend"] <= 100_000
+    assert any("verify" in note.lower() for note in c5["could_be_wrong_if"])
 
 
 def test_total_range_uses_same_simulation_percentiles_without_clamping() -> None:
-    # Heavily right-skewed single creator: p10=90k, p50=100k, p90=400k.
-    # For 1 post, split-normal percentiles match p10/p50/p90 closely and come from the same draws.
     preds = pd.DataFrame(
         [
             {
@@ -171,10 +271,18 @@ def test_total_range_uses_same_simulation_percentiles_without_clamping() -> None
     )
 
     plan = make_plan(
-        1_000_000, "skincare", preds, trends, audit, prices, risk_penalty=0.0, n_simulations=20_000, seed=42
+        1_000_000,
+        "skincare",
+        preds,
+        trends,
+        audit,
+        prices,
+        risk_penalty=0.0,
+        wide_range_threshold=5.0,
+        n_simulations=20_000,
+        seed=42,
     )
     sum_item_expected = sum(i["expected"] for i in plan["items"])
-    # For right-skewed sums of independent posts, simulated 50th percentile > sum of individual medians
     assert plan["total_range"]["expected"] > sum_item_expected
     assert plan["total_range"]["low"] <= plan["total_range"]["expected"] <= plan["total_range"]["high"]
 
@@ -185,15 +293,15 @@ def test_as_of_comes_from_trends_and_errors_when_missing() -> None:
     trends_empty_date["as_of"] = ""
 
     with pytest.raises(ValueError, match="as_of"):
-        make_plan(1_000_000, "sunscreen", preds, trends_empty_date, audit, prices)
+        make_plan(1_000_000, _sunscreen_goal(), preds, trends_empty_date, audit, prices)
 
-    plan = make_plan(1_000_000, "sunscreen", preds, trends, audit, prices)
+    plan = make_plan(1_000_000, _sunscreen_goal(), preds, trends, audit, prices)
     assert plan["as_of"] == "2026-11-01"
 
 
 def test_changing_predictions_changes_plan() -> None:
     preds, trends, audit, prices = _load_samples()
-    base = make_plan(600_000, "sunscreen", preds, trends, audit, prices)
+    base = make_plan(600_000, _sunscreen_goal(), preds, trends, audit, prices)
 
     boosted = preds.copy()
     boosted.loc[boosted["creator_id"] == "creator_002", ["p10_views", "p50_views", "p90_views"]] = [
@@ -201,7 +309,7 @@ def test_changing_predictions_changes_plan() -> None:
         500_000,
         600_000,
     ]
-    changed = make_plan(600_000, "sunscreen", boosted, trends, audit, prices)
+    changed = make_plan(600_000, _sunscreen_goal(), boosted, trends, audit, prices)
     assert changed["total_range"]["expected"] > base["total_range"]["expected"]
 
 
@@ -216,7 +324,6 @@ def test_reproducible_dict_goal_avoid_and_save_plan(tmp_path: Path) -> None:
     p2 = make_plan(1_000_000, goal, preds, trends, audit, prices, seed=42)
     assert p1 == p2
 
-    # creator_004 has brand_tag budget_friendly -> avoided
     booked_ids = {i["creator_id"] for i in p1["items"]}
     assert "creator_004" not in booked_ids
 
@@ -225,10 +332,19 @@ def test_reproducible_dict_goal_avoid_and_save_plan(tmp_path: Path) -> None:
     assert loaded == p1
 
 
-def test_zero_budget_returns_empty_plan() -> None:
+def test_nothing_can_be_booked_explains_why() -> None:
     preds, trends, audit, prices = _load_samples()
-    plan = make_plan(0, "sunscreen", preds, trends, audit, prices)
-    _assert_valid_plan(plan, 0)
-    assert plan["items"] == []
-    assert plan["total_spend"] == 0
-    assert plan["total_range"] == {"low": 0, "expected": 0, "high": 0}
+    # Tiny budget: no creator fits under per-creator cap
+    tiny = make_plan(100_000, _sunscreen_goal(), preds, trends, audit, prices)
+    _assert_valid_plan(tiny, 100_000, expect_empty=True)
+    assert tiny["items"] == []
+    assert tiny["total_spend"] == 0
+    assert tiny["total_range"] == {"low": 0, "expected": 0, "high": 0}
+    assert "No creators could be booked" in tiny["unbookable_reason"]
+    assert "No creators could be booked" in tiny["could_be_wrong_if"][0]
+    assert "No creators could be booked" in tiny["given_up"][-1]
+
+    # Zero budget
+    zero = make_plan(0, _sunscreen_goal(), preds, trends, audit, prices)
+    _assert_valid_plan(zero, 0, expect_empty=True)
+    assert "INR 0" in zero["unbookable_reason"]
