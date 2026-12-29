@@ -1,0 +1,662 @@
+{
+  "input_path": "/Users/ADMIN/Documents/GitHub/Spend_It_Right/data/processed/posts.csv",
+  "is_fake_sample": false,
+  "seed": 42,
+  "smoothing": 1.0,
+  "median_window": 10,
+  "recent_avg_window": 10,
+  "split": {
+    "train_frac": 0.7,
+    "val_frac": 0.15,
+    "test_frac": 0.15,
+    "train_end": "2018-01-01T00:00:00+00:00",
+    "val_end": "2018-09-14T00:00:00+00:00",
+    "train_rows_total": 79326,
+    "train_rows_used": 78755,
+    "val_rows_total": 16948,
+    "val_rows_used": 16933,
+    "test_rows_untouched": 16968
+  },
+  "features": {
+    "numeric": [
+      "n_past_posts",
+      "prev_views_median_10",
+      "prev_views_mean_10",
+      "prev_views_std_10",
+      "prev_views_min_10",
+      "prev_views_max_10",
+      "prev_views_last",
+      "prev_log_views_mean_10",
+      "prev_likes_mean_10",
+      "prev_like_rate_mean_10",
+      "days_since_prev_post",
+      "posts_last_30d",
+      "prev_same_topic_count",
+      "prev_same_topic_views_mean",
+      "weekday",
+      "is_weekend",
+      "text_char_len",
+      "text_word_count",
+      "text_has_question",
+      "text_has_number",
+      "text_exclamation_count",
+      "text_uppercase_ratio"
+    ],
+    "categorical": [
+      "topic"
+    ],
+    "categories": {
+      "topic": [
+        "beauty",
+        "cleanser",
+        "college_lifestyle",
+        "fitness",
+        "gym",
+        "haircare",
+        "makeup",
+        "moisturizer",
+        "protein",
+        "serum",
+        "shampoo",
+        "skincare",
+        "spf",
+        "student_lifestyle",
+        "sunscreen",
+        "workout"
+      ]
+    },
+    "dropped": {
+      "has_history": "constant on train",
+      "prev_comments_mean_10": "explicitly dropped (all empty)",
+      "prev_comment_rate_mean_10": "explicitly dropped (all empty)",
+      "hour": "explicitly dropped (constant/date-only)"
+    },
+    "followers_excluded": true
+  },
+  "models": {
+    "q10": {
+      "file": "lgbm_q10.txt",
+      "alpha": 0.1,
+      "best_iteration": 314,
+      "params": {
+        "seed": 42,
+        "num_leaves": 31,
+        "min_child_samples": 50,
+        "learning_rate": 0.03,
+        "feature_fraction": 0.9,
+        "bagging_fraction": 0.9,
+        "bagging_freq": 1,
+        "reg_lambda": 1.0
+      },
+      "top_features_gain": [
+        {
+          "feature": "prev_views_median_10",
+          "gain": 9222.73621737957,
+          "gain_share": 0.25900811008541735
+        },
+        {
+          "feature": "prev_views_min_10",
+          "gain": 4618.281099379063,
+          "gain_share": 0.12969819706425906
+        },
+        {
+          "feature": "prev_like_rate_mean_10",
+          "gain": 4269.785724103451,
+          "gain_share": 0.119911174385073
+        },
+        {
+          "feature": "n_past_posts",
+          "gain": 2599.938896536827,
+          "gain_share": 0.07301577797059687
+        },
+        {
+          "feature": "prev_same_topic_views_mean",
+          "gain": 2490.841383755207,
+          "gain_share": 0.06995192143880768
+        },
+        {
+          "feature": "text_char_len",
+          "gain": 1736.027183175087,
+          "gain_share": 0.04875398245954023
+        },
+        {
+          "feature": "prev_views_std_10",
+          "gain": 1333.1779140233994,
+          "gain_share": 0.0374405039654197
+        },
+        {
+          "feature": "topic",
+          "gain": 1308.459364414215,
+          "gain_share": 0.036746316831859194
+        },
+        {
+          "feature": "text_uppercase_ratio",
+          "gain": 1233.2359817028046,
+          "gain_share": 0.034633769564856226
+        },
+        {
+          "feature": "prev_views_last",
+          "gain": 1004.8907169699669,
+          "gain_share": 0.028221000721488955
+        }
+      ]
+    },
+    "q50": {
+      "file": "lgbm_q50.txt",
+      "alpha": 0.5,
+      "best_iteration": 590,
+      "params": {
+        "seed": 42,
+        "num_leaves": 31,
+        "min_child_samples": 50,
+        "learning_rate": 0.03,
+        "feature_fraction": 0.9,
+        "bagging_fraction": 0.9,
+        "bagging_freq": 1,
+        "reg_lambda": 1.0
+      },
+      "top_features_gain": [
+        {
+          "feature": "prev_views_median_10",
+          "gain": 10359.999339938164,
+          "gain_share": 0.1557272854512291
+        },
+        {
+          "feature": "prev_same_topic_views_mean",
+          "gain": 6933.45528537035,
+          "gain_share": 0.10422087250776274
+        },
+        {
+          "feature": "prev_views_min_10",
+          "gain": 4521.695268273354,
+          "gain_share": 0.06796827940435751
+        },
+        {
+          "feature": "text_char_len",
+          "gain": 4282.256443142891,
+          "gain_share": 0.06436913262396582
+        },
+        {
+          "feature": "n_past_posts",
+          "gain": 4256.584620416164,
+          "gain_share": 0.06398324425325844
+        },
+        {
+          "feature": "topic",
+          "gain": 3909.585672855377,
+          "gain_share": 0.05876729757363275
+        },
+        {
+          "feature": "text_uppercase_ratio",
+          "gain": 3656.456451714039,
+          "gain_share": 0.05496236234310987
+        },
+        {
+          "feature": "text_word_count",
+          "gain": 3417.1404378414154,
+          "gain_share": 0.05136506161146573
+        },
+        {
+          "feature": "prev_views_last",
+          "gain": 3288.3763459324837,
+          "gain_share": 0.04942953228963759
+        },
+        {
+          "feature": "prev_like_rate_mean_10",
+          "gain": 3245.657645225525,
+          "gain_share": 0.048787402200550355
+        }
+      ]
+    },
+    "q90": {
+      "file": "lgbm_q90.txt",
+      "alpha": 0.9,
+      "best_iteration": 185,
+      "params": {
+        "seed": 42,
+        "num_leaves": 63,
+        "min_child_samples": 100,
+        "learning_rate": 0.05,
+        "feature_fraction": 0.85,
+        "bagging_fraction": 0.85,
+        "bagging_freq": 1,
+        "reg_lambda": 5.0
+      },
+      "top_features_gain": [
+        {
+          "feature": "prev_views_median_10",
+          "gain": 1629.7208376526833,
+          "gain_share": 0.12677819011480554
+        },
+        {
+          "feature": "prev_same_topic_views_mean",
+          "gain": 1275.4294570088387,
+          "gain_share": 0.09921738401012556
+        },
+        {
+          "feature": "topic",
+          "gain": 905.5654455572367,
+          "gain_share": 0.07044516187423305
+        },
+        {
+          "feature": "n_past_posts",
+          "gain": 805.2392560094595,
+          "gain_share": 0.06264065177770524
+        },
+        {
+          "feature": "prev_like_rate_mean_10",
+          "gain": 801.4545699805021,
+          "gain_share": 0.06234623592818154
+        },
+        {
+          "feature": "text_uppercase_ratio",
+          "gain": 763.7147704809904,
+          "gain_share": 0.0594104058367316
+        },
+        {
+          "feature": "text_char_len",
+          "gain": 699.5873795747757,
+          "gain_share": 0.05442184928886033
+        },
+        {
+          "feature": "text_word_count",
+          "gain": 660.651118889451,
+          "gain_share": 0.051392944862115986
+        },
+        {
+          "feature": "prev_same_topic_count",
+          "gain": 633.6202490329742,
+          "gain_share": 0.04929017690428043
+        },
+        {
+          "feature": "prev_views_min_10",
+          "gain": 630.1235447525978,
+          "gain_share": 0.04901816354481985
+        }
+      ]
+    }
+  },
+  "validation_metrics": {
+    "lgbm_p50_raw": {
+      "mae_log_views": 1.023802825233493,
+      "rmse_log_views": 1.4043539224105734,
+      "pinball_q50_log_views": 0.5119014126167465,
+      "mae_target": 1.023802825233493,
+      "pinball_q50_target": 0.5119014126167465
+    },
+    "baseline_1_recent_mean": {
+      "mae_log_views": 1.3782495656290732,
+      "rmse_log_views": 1.8412169731371149,
+      "pinball_q50_log_views": 0.6891247828145366,
+      "mae_target": 1.3782495656290732,
+      "pinball_q50_target": 0.6891247828145366
+    },
+    "prev_10_median": {
+      "mae_log_views": 1.1030362738880934,
+      "rmse_log_views": 1.5499352597386318,
+      "pinball_q50_log_views": 0.5515181369440467,
+      "mae_target": 1.1030362738880934,
+      "pinball_q50_target": 0.5515181369440467
+    },
+    "quantiles": {
+      "q10": {
+        "pinball_target_raw": 0.2545412636357763,
+        "pinball_log_views_raw": 0.2545412636357763,
+        "pinball_target_sorted": 0.2545412636357763,
+        "pinball_log_views_sorted": 0.2545412636357763
+      },
+      "q50": {
+        "pinball_target_raw": 0.5119014126167465,
+        "pinball_log_views_raw": 0.5119014126167465,
+        "pinball_target_sorted": 0.5119014126167465,
+        "pinball_log_views_sorted": 0.5119014126167465
+      },
+      "q90": {
+        "pinball_target_raw": 0.26168055489735287,
+        "pinball_log_views_raw": 0.26168055489735287,
+        "pinball_target_sorted": 0.26168055489735287,
+        "pinball_log_views_sorted": 0.26168055489735287
+      }
+    },
+    "calibration": {
+      "raw_below_p10": 0.17421602787456447,
+      "raw_below_p50": 0.5403059115336916,
+      "raw_below_p90": 0.8983641410263982,
+      "raw_in_p10_p90": 0.7241481131518337,
+      "sorted_in_p10_p90": 0.7241481131518337,
+      "mean_interval_width_log_views": 2.766947776183473,
+      "median_interval_width_log_views": 2.6666603450949866
+    },
+    "raw_quantile_crossings": {
+      "p10_gt_p50": 0,
+      "p50_gt_p90": 0,
+      "any": 0,
+      "total_rows": 16933
+    }
+  },
+  "error_breakdowns": {
+    "by_creator_size": [
+      {
+        "slice": "<1k",
+        "n": 3027,
+        "mae_lgbm_p50": 0.9755456447634258,
+        "mae_b1_mean10": 1.2535697198579072,
+        "mae_prev_med10": 1.1061919688912334,
+        "diff_vs_b1": -0.27802407509448146,
+        "diff_vs_med10": -0.13064632412780763,
+        "lgbm_pinball_q50": 0.4877728223817129,
+        "worse_than_med10": false,
+        "worse_than_b1": false
+      },
+      {
+        "slice": "1k-5k",
+        "n": 4320,
+        "mae_lgbm_p50": 0.8856618428518985,
+        "mae_b1_mean10": 1.1825122903455743,
+        "mae_prev_med10": 0.9054838982360187,
+        "diff_vs_b1": -0.29685044749367573,
+        "diff_vs_med10": -0.019822055384120185,
+        "lgbm_pinball_q50": 0.44283092142594926,
+        "worse_than_med10": false,
+        "worse_than_b1": false
+      },
+      {
+        "slice": "5k-20k",
+        "n": 4526,
+        "mae_lgbm_p50": 1.2286434254075291,
+        "mae_b1_mean10": 1.7051892074748025,
+        "mae_prev_med10": 1.3750452008393879,
+        "diff_vs_b1": -0.4765457820672734,
+        "diff_vs_med10": -0.14640177543185873,
+        "lgbm_pinball_q50": 0.6143217127037646,
+        "worse_than_med10": false,
+        "worse_than_b1": false
+      },
+      {
+        "slice": "20k-100k",
+        "n": 3510,
+        "mae_lgbm_p50": 0.9780673149452032,
+        "mae_b1_mean10": 1.3258376854712572,
+        "mae_prev_med10": 1.013406873656734,
+        "diff_vs_b1": -0.3477703705260541,
+        "diff_vs_med10": -0.03533955871153094,
+        "lgbm_pinball_q50": 0.4890336574726016,
+        "worse_than_med10": false,
+        "worse_than_b1": false
+      },
+      {
+        "slice": ">=100k",
+        "n": 1550,
+        "mae_lgbm_p50": 1.0084909632306465,
+        "mae_b1_mean10": 1.33129976094146,
+        "mae_prev_med10": 1.0561722516125913,
+        "diff_vs_b1": -0.3228087977108136,
+        "diff_vs_med10": -0.04768128838194485,
+        "lgbm_pinball_q50": 0.5042454816153232,
+        "worse_than_med10": false,
+        "worse_than_b1": false
+      }
+    ],
+    "by_topic": [
+      {
+        "slice": "haircare",
+        "n": 257,
+        "mae_lgbm_p50": 1.1762213072694325,
+        "mae_b1_mean10": 1.62347542551075,
+        "mae_prev_med10": 1.1739746529511315,
+        "diff_vs_b1": -0.44725411824131744,
+        "diff_vs_med10": 0.0022466543183010668,
+        "lgbm_pinball_q50": 0.5881106536347163,
+        "worse_than_med10": true,
+        "worse_than_b1": false
+      },
+      {
+        "slice": "spf",
+        "n": 96,
+        "mae_lgbm_p50": 0.7496777030500219,
+        "mae_b1_mean10": 0.9405056569960345,
+        "mae_prev_med10": 0.763817736645018,
+        "diff_vs_b1": -0.1908279539460126,
+        "diff_vs_med10": -0.014140033594996049,
+        "lgbm_pinball_q50": 0.37483885152501095,
+        "worse_than_med10": false,
+        "worse_than_b1": false
+      },
+      {
+        "slice": "workout",
+        "n": 2639,
+        "mae_lgbm_p50": 0.8307484498905047,
+        "mae_b1_mean10": 1.1138740677207986,
+        "mae_prev_med10": 0.8471480562107059,
+        "diff_vs_b1": -0.2831256178302939,
+        "diff_vs_med10": -0.01639960632020121,
+        "lgbm_pinball_q50": 0.41537422494525233,
+        "worse_than_med10": false,
+        "worse_than_b1": false
+      },
+      {
+        "slice": "makeup",
+        "n": 3176,
+        "mae_lgbm_p50": 0.8371586696747949,
+        "mae_b1_mean10": 1.1392683219354731,
+        "mae_prev_med10": 0.8552314307128402,
+        "diff_vs_b1": -0.3021096522606782,
+        "diff_vs_med10": -0.018072761038045337,
+        "lgbm_pinball_q50": 0.41857933483739745,
+        "worse_than_med10": false,
+        "worse_than_b1": false
+      },
+      {
+        "slice": "cleanser",
+        "n": 130,
+        "mae_lgbm_p50": 0.7381538575828398,
+        "mae_b1_mean10": 1.1206449872602535,
+        "mae_prev_med10": 0.7578173569580808,
+        "diff_vs_b1": -0.3824911296774137,
+        "diff_vs_med10": -0.019663499375241034,
+        "lgbm_pinball_q50": 0.3690769287914199,
+        "worse_than_med10": false,
+        "worse_than_b1": false
+      },
+      {
+        "slice": "skincare",
+        "n": 871,
+        "mae_lgbm_p50": 0.8923678943143754,
+        "mae_b1_mean10": 1.1875296056558629,
+        "mae_prev_med10": 0.9127694075187142,
+        "diff_vs_b1": -0.2951617113414875,
+        "diff_vs_med10": -0.020401513204338806,
+        "lgbm_pinball_q50": 0.4461839471571877,
+        "worse_than_med10": false,
+        "worse_than_b1": false
+      },
+      {
+        "slice": "protein",
+        "n": 1300,
+        "mae_lgbm_p50": 0.7795474477800006,
+        "mae_b1_mean10": 1.096553785471282,
+        "mae_prev_med10": 0.8008515132916854,
+        "diff_vs_b1": -0.3170063376912813,
+        "diff_vs_med10": -0.021304065511684733,
+        "lgbm_pinball_q50": 0.3897737238900003,
+        "worse_than_med10": false,
+        "worse_than_b1": false
+      },
+      {
+        "slice": "beauty",
+        "n": 1075,
+        "mae_lgbm_p50": 0.9654274879361714,
+        "mae_b1_mean10": 1.3810070978609026,
+        "mae_prev_med10": 0.9910540696246697,
+        "diff_vs_b1": -0.4155796099247312,
+        "diff_vs_med10": -0.025626581688498296,
+        "lgbm_pinball_q50": 0.4827137439680857,
+        "worse_than_med10": false,
+        "worse_than_b1": false
+      },
+      {
+        "slice": "shampoo",
+        "n": 81,
+        "mae_lgbm_p50": 0.9114853801801236,
+        "mae_b1_mean10": 1.2133911199140075,
+        "mae_prev_med10": 0.9394133362625166,
+        "diff_vs_b1": -0.3019057397338839,
+        "diff_vs_med10": -0.027927956082392957,
+        "lgbm_pinball_q50": 0.4557426900900618,
+        "worse_than_med10": false,
+        "worse_than_b1": false
+      },
+      {
+        "slice": "fitness",
+        "n": 1636,
+        "mae_lgbm_p50": 0.9179667681692075,
+        "mae_b1_mean10": 1.2216489557355545,
+        "mae_prev_med10": 0.9483572411635037,
+        "diff_vs_b1": -0.303682187566347,
+        "diff_vs_med10": -0.030390472994296203,
+        "lgbm_pinball_q50": 0.45898338408460376,
+        "worse_than_med10": false,
+        "worse_than_b1": false
+      },
+      {
+        "slice": "serum",
+        "n": 416,
+        "mae_lgbm_p50": 0.856021451442336,
+        "mae_b1_mean10": 1.0897518722400599,
+        "mae_prev_med10": 0.8874515756110911,
+        "diff_vs_b1": -0.23373042079772388,
+        "diff_vs_med10": -0.031430124168755125,
+        "lgbm_pinball_q50": 0.428010725721168,
+        "worse_than_med10": false,
+        "worse_than_b1": false
+      },
+      {
+        "slice": "sunscreen",
+        "n": 140,
+        "mae_lgbm_p50": 0.7926708723593874,
+        "mae_b1_mean10": 1.0196478091863868,
+        "mae_prev_med10": 0.8247585974021296,
+        "diff_vs_b1": -0.22697693682699938,
+        "diff_vs_med10": -0.032087725042742266,
+        "lgbm_pinball_q50": 0.3963354361796937,
+        "worse_than_med10": false,
+        "worse_than_b1": false
+      },
+      {
+        "slice": "gym",
+        "n": 1884,
+        "mae_lgbm_p50": 1.0678293391834133,
+        "mae_b1_mean10": 1.4721488326695578,
+        "mae_prev_med10": 1.102517943117273,
+        "diff_vs_b1": -0.4043194934861445,
+        "diff_vs_med10": -0.03468860393385964,
+        "lgbm_pinball_q50": 0.5339146695917066,
+        "worse_than_med10": false,
+        "worse_than_b1": false
+      },
+      {
+        "slice": "moisturizer",
+        "n": 273,
+        "mae_lgbm_p50": 0.9028298115337989,
+        "mae_b1_mean10": 1.1687726927889386,
+        "mae_prev_med10": 0.9389083025486774,
+        "diff_vs_b1": -0.26594288125513965,
+        "diff_vs_med10": -0.03607849101487848,
+        "lgbm_pinball_q50": 0.45141490576689947,
+        "worse_than_med10": false,
+        "worse_than_b1": false
+      },
+      {
+        "slice": "student_lifestyle",
+        "n": 123,
+        "mae_lgbm_p50": 0.8480416664887351,
+        "mae_b1_mean10": 1.26740818311125,
+        "mae_prev_med10": 0.9736874308861768,
+        "diff_vs_b1": -0.4193665166225149,
+        "diff_vs_med10": -0.12564576439744168,
+        "lgbm_pinball_q50": 0.42402083324436757,
+        "worse_than_med10": false,
+        "worse_than_b1": false
+      },
+      {
+        "slice": "college_lifestyle",
+        "n": 2836,
+        "mae_lgbm_p50": 1.6857900592356807,
+        "mae_b1_mean10": 2.200613268394171,
+        "mae_prev_med10": 2.0399603946257514,
+        "diff_vs_b1": -0.5148232091584903,
+        "diff_vs_med10": -0.3541703353900707,
+        "lgbm_pinball_q50": 0.8428950296178404,
+        "worse_than_med10": false,
+        "worse_than_b1": false
+      }
+    ],
+    "by_history_len": [
+      {
+        "slice": "1-9",
+        "n": 14,
+        "mae_lgbm_p50": 0.8800319372705275,
+        "mae_b1_mean10": 1.016198077751323,
+        "mae_prev_med10": 0.911475033963747,
+        "diff_vs_b1": -0.13616614048079556,
+        "diff_vs_med10": -0.03144309669321943,
+        "lgbm_pinball_q50": 0.44001596863526377,
+        "worse_than_med10": false,
+        "worse_than_b1": false
+      },
+      {
+        "slice": "10-49",
+        "n": 868,
+        "mae_lgbm_p50": 0.9893541112373311,
+        "mae_b1_mean10": 1.3108586367538428,
+        "mae_prev_med10": 1.0083425314784127,
+        "diff_vs_b1": -0.32150452551651176,
+        "diff_vs_med10": -0.018988420241081605,
+        "lgbm_pinball_q50": 0.49467705561866554,
+        "worse_than_med10": false,
+        "worse_than_b1": false
+      },
+      {
+        "slice": "50-199",
+        "n": 5093,
+        "mae_lgbm_p50": 1.0400719046671894,
+        "mae_b1_mean10": 1.407732981368345,
+        "mae_prev_med10": 1.0781377743259393,
+        "diff_vs_b1": -0.36766107670115566,
+        "diff_vs_med10": -0.03806586965874992,
+        "lgbm_pinball_q50": 0.5200359523335947,
+        "worse_than_med10": false,
+        "worse_than_b1": false
+      },
+      {
+        "slice": "200-499",
+        "n": 5347,
+        "mae_lgbm_p50": 1.0173913163396267,
+        "mae_b1_mean10": 1.4058486999459487,
+        "mae_prev_med10": 1.1040113292245866,
+        "diff_vs_b1": -0.3884573836063221,
+        "diff_vs_med10": -0.08662001288495991,
+        "lgbm_pinball_q50": 0.5086956581698133,
+        "worse_than_med10": false,
+        "worse_than_b1": false
+      },
+      {
+        "slice": "500+",
+        "n": 5611,
+        "mae_lgbm_p50": 1.0208333354241603,
+        "mae_b1_mean10": 1.3365159066630323,
+        "mae_prev_med10": 1.1398337187564536,
+        "diff_vs_b1": -0.315682571238872,
+        "diff_vs_med10": -0.11900038333229324,
+        "lgbm_pinball_q50": 0.5104166677120802,
+        "worse_than_med10": false,
+        "worse_than_b1": false
+      }
+    ]
+  },
+  "audit_notes": [
+    "113242/113242 rows have stats_recorded_at > published_at; followers is excluded from default features to avoid leaking future growth.",
+    "LEAKAGE LIMIT: 112654/112654 rows with prior history (112654 within the last-10 window) rely on earlier posts whose views/likes/comments were recorded AFTER the current post was published. Later engagement accumulation on those earlier posts is not strictly knowable at publish time."
+  ],
+  "elapsed_seconds": 30.71
+}

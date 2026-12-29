@@ -1,0 +1,51 @@
+{
+  "method": "asymmetric_two_sided_cqr",
+  "alpha": 0.2,
+  "target_coverage": 0.8,
+  "q_lo": 0.3878462386757173,
+  "q_hi": 0.015096789053827386,
+  "q_sym_reference": 0.24197434545175267,
+  "calibration_split": {
+    "source": "validation_only",
+    "train_end": "2018-01-01T00:00:00+00:00",
+    "val_end": "2018-09-14T00:00:00+00:00",
+    "n_val_rows": 16933,
+    "test_rows_untouched": 16968
+  },
+  "caveat": "Conformal offsets were fit on the validation split also used for early stopping/hyperparameter selection; test was not touched.",
+  "validation_stats": {
+    "raw": {
+      "below_low": 0.17421602787456447,
+      "below_expected": 0.5403059115336916,
+      "above_high": 0.10163585897360185,
+      "in_interval": 0.7241481131518337,
+      "mean_width_log_views": 2.766947776183473,
+      "median_width_log_views": 2.6666603450949866,
+      "pinball_q10": 0.2545412636357763,
+      "pinball_q50": 0.5119014126167465,
+      "pinball_q90": 0.26168055489735287
+    },
+    "symmetric_cqr": {
+      "below_low": 0.12147876926711156,
+      "below_expected": 0.5403059115336916,
+      "above_high": 0.07842674068387173,
+      "in_interval": 0.8000944900490167,
+      "mean_width_log_views": 3.2508964670869784,
+      "median_width_log_views": 3.1506090359984924,
+      "pinball_q10": 0.24319967823445357,
+      "pinball_q50": 0.5119014126167465,
+      "pinball_q90": 0.26417484099331495
+    },
+    "asymmetric_cqr": {
+      "below_low": 0.09992322683517392,
+      "below_expected": 0.5403059115336916,
+      "above_high": 0.09992322683517392,
+      "in_interval": 0.8001535463296522,
+      "mean_width_log_views": 3.1698908039130176,
+      "median_width_log_views": 3.069603372824532,
+      "pinball_q10": 0.24173052996552896,
+      "pinball_q50": 0.5119014126167465,
+      "pinball_q90": 0.2616708983560028
+    }
+  }
+}
