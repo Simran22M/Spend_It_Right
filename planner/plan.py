@@ -12,7 +12,7 @@ Agent disagreement rules (mirrored in ``docs/disagreement_rules.md``):
        or not the topic is rising). When paired with a rising topic, the
        disagreement is highlighted and the manager is told what to verify.
     3. Strong prediction with a wide range
-       (``(p90 - p10) / p50 >= wide_range_threshold``, default ``1.0``):
+       (``(p90 - p10) / p50 >= wide_range_threshold``, default ``8.0``):
        capped at ``wide_range_max_posts`` (default ``1``) and a smaller budget
        share ``wide_range_max_share`` (default ``20%``).
     4. Good numbers with poor brand fit (explicit ``avoid_tags`` match or no
@@ -48,12 +48,12 @@ import pulp
 
 Z_90 = 1.2815515655446004  # Standard normal 90th percentile quantile
 
-DEFAULT_RISK_PENALTY = 0.25
+DEFAULT_RISK_PENALTY = 0.10
 DEFAULT_MAX_CREATOR_SHARE = 0.30
 DEFAULT_CHECK_CREATOR_SHARE = 0.10
 DEFAULT_MAX_POSTS_PER_CREATOR = 2
 DEFAULT_CHECK_MAX_POSTS = 1
-DEFAULT_WIDE_RANGE_THRESHOLD = 1.0
+DEFAULT_WIDE_RANGE_THRESHOLD = 8.0
 DEFAULT_WIDE_RANGE_MAX_SHARE = 0.20
 DEFAULT_WIDE_RANGE_MAX_POSTS = 1
 DEFAULT_N_SIMULATIONS = 5_000
@@ -374,7 +374,7 @@ def make_plan(
         max_creator_share: Max fraction of ``budget`` per unconstrained creator.
         max_posts_per_creator: Max posts per unconstrained creator (default 2).
         wide_range_threshold: ``(p90 - p10) / p50`` threshold marking a wide
-            forecast range (default ``1.0``).
+            forecast range (default ``8.0``).
         wide_range_max_share: Max fraction of ``budget`` for a wide-range creator
             (default ``0.20``, i.e. 20%).
         wide_range_max_posts: Max posts for a wide-range creator (default ``1``).

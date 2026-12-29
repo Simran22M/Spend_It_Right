@@ -28,7 +28,9 @@ campaign goal disagree, the planner applies these rules deterministically.
 ## 3. Strong Prediction vs Wide Forecast Range
 
 - **Trigger:** Relative spread `(p90_views - p10_views) / p50_views >= wide_range_threshold`
-  (default **`1.0`**, configurable in `make_plan`).
+  (default **`8.0`**, configurable in `make_plan`, alongside default uncertainty penalty
+  `risk_penalty = 0.10`; follow-up risk modes use `safer: 0.15`, `balanced: 0.10`,
+  `bolder: 0.05`).
 - **Decision:** Give the creator a smaller share — cap at **`wide_range_max_posts`**
   (default **`1` post**) and **`wide_range_max_share`** (default **`20%` of budget**,
   configurable in `make_plan`). If the creator also has `audit.status == "check"`,

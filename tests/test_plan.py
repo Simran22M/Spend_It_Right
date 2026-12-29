@@ -9,6 +9,7 @@ import pandas as pd
 import pytest
 
 from planner.plan import (
+    DEFAULT_RISK_PENALTY,
     DEFAULT_WIDE_RANGE_MAX_SHARE,
     DEFAULT_WIDE_RANGE_THRESHOLD,
     DISAGREEMENT_RULES,
@@ -89,7 +90,8 @@ def _assert_valid_plan(plan: dict, budget: float, *, expect_empty: bool = False)
 
 
 def test_disagreement_rules_and_defaults_exposed() -> None:
-    assert DEFAULT_WIDE_RANGE_THRESHOLD == 1.0
+    assert DEFAULT_RISK_PENALTY == 0.10
+    assert DEFAULT_WIDE_RANGE_THRESHOLD == 8.0
     assert DEFAULT_WIDE_RANGE_MAX_SHARE == 0.20
     assert len(DISAGREEMENT_RULES) == 4
 
@@ -97,7 +99,10 @@ def test_disagreement_rules_and_defaults_exposed() -> None:
 @pytest.mark.parametrize("budget", [1_000_000, 600_000])
 def test_fake_samples_plan_budgets_1000000_and_600000(budget: int) -> None:
     preds, trends, audit, prices = _load_samples()
-    plan = make_plan(budget, _sunscreen_goal(), preds, trends, audit, prices)
+    # FAKE sample creator_002 has relative width 1.06; pass 1.0 explicitly to exercise the cap rule.
+    plan = make_plan(
+        budget, _sunscreen_goal(), preds, trends, audit, prices, wide_range_threshold=1.0
+    )
     _assert_valid_plan(plan, budget)
 
     booked_ids = {item["creator_id"] for item in plan["items"]}
@@ -150,6 +155,27 @@ def test_fake_samples_plan_budgets_1000000_and_600000(budget: int) -> None:
 
 def test_wide_range_threshold_and_share_are_configurable() -> None:
     preds, trends, audit, prices = _load_samples()
+    # Default threshold (8.0) caps a creator with relative width >= 8.0, not one below 8.0
+    preds_wide = preds.copy()
+    preds_wide.loc[preds_wide["creator_id"] == "creator_002", ["p10_views", "p50_views", "p90_views"]] = [
+        10_000,
+        100_000,
+        910_000,
+    ]  # relative width = 9.0 >= 8.0
+    preds_wide.loc[preds_wide["creator_id"] == "creator_004", ["p10_views", "p50_views", "p90_views"]] = [
+        50_000,
+        120_000,
+        500_000,
+    ]  # relative width = 3.75 < 8.0
+    default_plan = make_plan(1_000_000, _sunscreen_goal(), preds_wide, trends, audit, prices)
+    c2_def = next(i for i in default_plan["items"] if i["creator_id"] == "creator_002")
+    assert c2_def["posts"] == 1
+    assert c2_def["spend"] <= 0.20 * 1_000_000 + 1e-6
+    assert "wide" in c2_def["reason"].lower()
+    c4_def = next(i for i in default_plan["items"] if i["creator_id"] == "creator_004")
+    assert c4_def["posts"] == 2
+    assert "wide" not in c4_def["reason"].lower()
+
     # Relax threshold above creator_002's relative width (1.06) and raise share to 30%
     relaxed = make_plan(
         1_000_000,

@@ -39,8 +39,8 @@ from planner.plan import make_plan
 from shared.llm import call_llm
 
 RISK_MODES: dict[str, dict[str, float | int]] = {
-    "safer": {"risk_penalty": 0.50, "wide_range_max_share": 0.15, "wide_range_max_posts": 1},
-    "balanced": {"risk_penalty": 0.25, "wide_range_max_share": 0.20, "wide_range_max_posts": 1},
+    "safer": {"risk_penalty": 0.15, "wide_range_max_share": 0.15, "wide_range_max_posts": 1},
+    "balanced": {"risk_penalty": 0.10, "wide_range_max_share": 0.20, "wide_range_max_posts": 1},
     "bolder": {"risk_penalty": 0.05, "wide_range_max_share": 0.30, "wide_range_max_posts": 2},
 }
 

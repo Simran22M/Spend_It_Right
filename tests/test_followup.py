@@ -178,7 +178,22 @@ def test_change_topic_and_audience() -> None:
 
 
 def test_prefer_safer_and_bolder() -> None:
+    assert RISK_MODES["safer"]["risk_penalty"] == 0.15
+    assert RISK_MODES["balanced"]["risk_penalty"] == 0.10
+    assert RISK_MODES["bolder"]["risk_penalty"] == 0.05
+
     state = _initial_state(1_000_000)
+    # FAKE sample creator_002 has relative width 1.06; pass 1.0 so the wide-range cap triggers here.
+    state["planner_kwargs"] = {"wide_range_threshold": 1.0}
+    state["plan"] = make_plan(
+        state["budget"],
+        state["goal"],
+        state["predictions"],
+        state["trends"],
+        state["audit"],
+        state["prices"],
+        wide_range_threshold=1.0,
+    )
 
     safer = handle_message("Prefer safer", state)
     assert safer["action"] == "set_risk_mode"
