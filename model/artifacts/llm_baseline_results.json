@@ -1,0 +1,70 @@
+{
+  "input_path": "/Users/ADMIN/Documents/GitHub/Spend_It_Right/data/processed/posts.csv",
+  "model_tag": "gemini:gemini-3.5-flash-lite",
+  "seed": 42,
+  "sample_size": 50,
+  "n_answered": 50,
+  "n_cached": 50,
+  "n_new_calls": 0,
+  "n_errors": 0,
+  "n_pending": 0,
+  "stopped_early_reason": null,
+  "features_sent": [
+    "n_past_posts",
+    "prev_views_median_10",
+    "prev_views_mean_10",
+    "prev_views_std_10",
+    "prev_views_min_10",
+    "prev_views_max_10",
+    "prev_views_last",
+    "prev_log_views_mean_10",
+    "prev_likes_mean_10",
+    "prev_like_rate_mean_10",
+    "days_since_prev_post",
+    "posts_last_30d",
+    "prev_same_topic_count",
+    "prev_same_topic_views_mean",
+    "weekday",
+    "is_weekend",
+    "text_char_len",
+    "text_word_count",
+    "text_has_question",
+    "text_has_number",
+    "text_exclamation_count",
+    "text_uppercase_ratio",
+    "topic"
+  ],
+  "comparison": {
+    "n_answered": 50,
+    "models": [
+      {
+        "model": "LLM baseline",
+        "mae_log_views": 1.2772144109936536,
+        "rmse_log_views": 1.5263363051451755,
+        "pinball_q50_log_views": 0.6386072054968268,
+        "diff_vs_lgbm_mae": 0.14312164011446704
+      },
+      {
+        "model": "LightGBM p50",
+        "mae_log_views": 1.1340927708791866,
+        "rmse_log_views": 1.437540881666999,
+        "pinball_q50_log_views": 0.5670463854395933,
+        "diff_vs_lgbm_mae": 0.0
+      },
+      {
+        "model": "Prev-10 median",
+        "mae_log_views": 1.2306537536426934,
+        "rmse_log_views": 1.559643152758564,
+        "pinball_q50_log_views": 0.6153268768213467,
+        "diff_vs_lgbm_mae": 0.09656098276350678
+      },
+      {
+        "model": "Baseline 1 (recent mean)",
+        "mae_log_views": 1.2778645745017971,
+        "rmse_log_views": 1.803699316283601,
+        "pinball_q50_log_views": 0.6389322872508986,
+        "diff_vs_lgbm_mae": 0.14377180362261055
+      }
+    ]
+  }
+}
