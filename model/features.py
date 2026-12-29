@@ -17,6 +17,7 @@ Guardrails (per docs/RULES.md and shared/schema.md):
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -282,6 +283,11 @@ def audit_post_publish_fields(
     )
 
 
+_NON_ASCII_RE = re.compile(r"[^\x00-\x7f]+")
+_DEL_NON_UPPER_ASCII = bytes(c for c in range(128) if not chr(c).isupper())
+_DEL_NON_ALPHA_ASCII = bytes(c for c in range(128) if not chr(c).isalpha())
+
+
 def _extract_text_features(text_series: pd.Series) -> pd.DataFrame:
     """Compute stateless pre-publish features from post text only."""
     texts = text_series.fillna("").astype(str)
@@ -291,8 +297,23 @@ def _extract_text_features(text_series: pd.Series) -> pd.DataFrame:
     has_number = texts.str.contains(r"\d", regex=True).astype(float)
     excl_count = texts.str.count(r"!").astype(float)
 
-    upper_counts = texts.apply(lambda s: sum(ch.isupper() for ch in s)).astype(float)
-    alpha_counts = texts.apply(lambda s: sum(ch.isalpha() for ch in s)).astype(float)
+    n = len(texts)
+    upper_counts = np.empty(n, dtype=float)
+    alpha_counts = np.empty(n, dtype=float)
+    for i, s in enumerate(texts.tolist()):
+        asc = s.encode("ascii", "ignore")
+        u = len(asc.translate(None, _DEL_NON_UPPER_ASCII))
+        a = len(asc.translate(None, _DEL_NON_ALPHA_ASCII))
+        if not s.isascii():
+            for chunk in _NON_ASCII_RE.findall(s):
+                for ch in chunk:
+                    if ch.isupper():
+                        u += 1
+                    if ch.isalpha():
+                        a += 1
+        upper_counts[i] = u
+        alpha_counts[i] = a
+
     upper_ratio = np.where(alpha_counts > 0, upper_counts / alpha_counts, 0.0)
 
     return pd.DataFrame(
@@ -425,14 +446,24 @@ def build_features(
 
         # Precompute safe per-post rates from each post's own stats; these are
         # only ever sliced with [:end_idx] where pub_ns[j] < pub_ns[i].
-        like_rate = np.where((views > 0) & ~np.isnan(likes), likes / views, np.nan)
-        comment_rate = np.where(
-            (views > 0) & ~np.isnan(comments), comments / views, np.nan
+        has_likes = bool((~np.isnan(likes)).any())
+        has_comments = bool((~np.isnan(comments)).any())
+        like_rate = (
+            np.where((views > 0) & ~np.isnan(likes), likes / views, np.nan)
+            if has_likes
+            else None
+        )
+        comment_rate = (
+            np.where((views > 0) & ~np.isnan(comments), comments / views, np.nan)
+            if has_comments
+            else None
         )
 
         # Two-pointer advance guarantees strictly earlier timestamps only.
         end_idx = 0
-        topic_views_history: dict[str, list[float]] = {}
+        left_idx = 0
+        # Maps topic -> [total_count, valid_view_count, valid_view_sum].
+        topic_views_stats: dict[str, list[float]] = {}
         committed_idx = 0
 
         for pos in range(len(idxs)):
@@ -443,12 +474,14 @@ def build_features(
             while committed_idx < end_idx:
                 t_key = topics[committed_idx]
                 v_val = views[committed_idx]
-                bucket = topic_views_history.setdefault(t_key, [])
+                stats = topic_views_stats.get(t_key)
+                if stats is None:
+                    stats = [0.0, 0.0, 0.0]
+                    topic_views_stats[t_key] = stats
+                stats[0] += 1.0
                 if not np.isnan(v_val):
-                    bucket.append(float(v_val))
-                else:
-                    # Keep count accurate via separate marker? Store NaN and filter below.
-                    bucket.append(np.nan)
+                    stats[1] += 1.0
+                    stats[2] += float(v_val)
                 committed_idx += 1
 
             row_idx = idxs[pos]
@@ -463,10 +496,6 @@ def build_features(
 
             win_views = views[med_start:end_idx]
             avg_views = views[avg_start:end_idx]
-            win_likes = likes[med_start:end_idx]
-            win_comments = comments[med_start:end_idx]
-            win_like_rate = like_rate[med_start:end_idx]
-            win_comment_rate = comment_rate[med_start:end_idx]
 
             history_arrays["prev_views_median_10"][row_idx] = _safe_nanmedian(win_views)
             history_arrays["prev_views_mean_10"][row_idx] = _safe_nanmean(win_views)
@@ -482,34 +511,37 @@ def build_features(
                     np.mean(np.log1p(np.maximum(valid_views, 0.0)))
                 )
 
-            history_arrays["prev_likes_mean_10"][row_idx] = _safe_nanmean(win_likes)
-            history_arrays["prev_comments_mean_10"][row_idx] = _safe_nanmean(
-                win_comments
-            )
-            history_arrays["prev_like_rate_mean_10"][row_idx] = _safe_nanmean(
-                win_like_rate
-            )
-            history_arrays["prev_comment_rate_mean_10"][row_idx] = _safe_nanmean(
-                win_comment_rate
-            )
+            if has_likes:
+                history_arrays["prev_likes_mean_10"][row_idx] = _safe_nanmean(
+                    likes[med_start:end_idx]
+                )
+                history_arrays["prev_like_rate_mean_10"][row_idx] = _safe_nanmean(
+                    like_rate[med_start:end_idx]
+                )
+            if has_comments:
+                history_arrays["prev_comments_mean_10"][row_idx] = _safe_nanmean(
+                    comments[med_start:end_idx]
+                )
+                history_arrays["prev_comment_rate_mean_10"][row_idx] = _safe_nanmean(
+                    comment_rate[med_start:end_idx]
+                )
 
             history_arrays["days_since_prev_post"][row_idx] = float(
                 (cur_pub - pub_ns[end_idx - 1]) / (86400 * 1_000_000_000)
             )
 
             cutoff_ns = cur_pub - activity_delta_ns
-            prior_pubs = pub_ns[:end_idx]
-            history_arrays["posts_last_30d"][row_idx] = float(
-                np.sum(prior_pubs >= cutoff_ns)
-            )
+            while left_idx < end_idx and pub_ns[left_idx] < cutoff_ns:
+                left_idx += 1
+            history_arrays["posts_last_30d"][row_idx] = float(end_idx - left_idx)
 
-            same_topic_list = topic_views_history.get(topics[pos], [])
-            if same_topic_list:
-                arr = np.asarray(same_topic_list, dtype=float)
-                history_arrays["prev_same_topic_count"][row_idx] = float(arr.size)
-                history_arrays["prev_same_topic_views_mean"][row_idx] = _safe_nanmean(
-                    arr
-                )
+            stats = topic_views_stats.get(topics[pos])
+            if stats is not None:
+                history_arrays["prev_same_topic_count"][row_idx] = stats[0]
+                if stats[1] > 0.0:
+                    history_arrays["prev_same_topic_views_mean"][row_idx] = (
+                        stats[2] / stats[1]
+                    )
 
     history_df = pd.DataFrame(history_arrays, index=df.index)
 
