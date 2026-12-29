@@ -1,0 +1,448 @@
+{
+  "input_path": "/Users/ADMIN/Documents/GitHub/Spend_It_Right/data/processed/posts.csv",
+  "budget": 1000000.0,
+  "horizon_days": 60,
+  "start_dates": [
+    "2018-10-01",
+    "2018-12-01",
+    "2019-02-01",
+    "2019-04-01"
+  ],
+  "price_formulas": [
+    "blended",
+    "cpm",
+    "followers"
+  ],
+  "audit_use_llm": false,
+  "audit_cache_present": false,
+  "followers_snapshot_caveat": "followers were recorded after publishing on 113242/113242 rows (after the test-period start dates).",
+  "summary": {
+    "wins": 8,
+    "losses": 4,
+    "ties": 0,
+    "total_runs": 12
+  },
+  "runs": [
+    {
+      "as_of": "2018-10-01",
+      "horizon_end": "2018-11-30",
+      "formula": "blended",
+      "budget": 1000000.0,
+      "winner": "make_plan",
+      "view_diff_plan_minus_mf": 491689.0,
+      "view_ratio_plan_over_mf": 4.57412643836911,
+      "make_plan": {
+        "total_spend": 1000000.0,
+        "predicted_range": {
+          "low": 669449,
+          "expected": 940182,
+          "high": 1289607
+        },
+        "realized_in_predicted_range": false,
+        "creators_booked": 33,
+        "posts_booked": 33,
+        "posts_observed": 29,
+        "creators_no_post": 4,
+        "missing_booked_posts": 4,
+        "realized_total_views": 629258.0,
+        "views_per_inr": 0.629258
+      },
+      "most_followed": {
+        "total_spend": 1000000.0,
+        "creators_booked": 5,
+        "posts_booked": 5,
+        "posts_observed": 5,
+        "creators_no_post": 0,
+        "missing_booked_posts": 0,
+        "realized_total_views": 137569.0,
+        "views_per_inr": 0.137569
+      }
+    },
+    {
+      "as_of": "2018-10-01",
+      "horizon_end": "2018-11-30",
+      "formula": "cpm",
+      "budget": 1000000.0,
+      "winner": "make_plan",
+      "view_diff_plan_minus_mf": 2721982.0,
+      "view_ratio_plan_over_mf": 2.747470260067922,
+      "make_plan": {
+        "total_spend": 1000000.0,
+        "predicted_range": {
+          "low": 1228054,
+          "expected": 1566567,
+          "high": 1970563
+        },
+        "realized_in_predicted_range": false,
+        "creators_booked": 49,
+        "posts_booked": 49,
+        "posts_observed": 43,
+        "creators_no_post": 6,
+        "missing_booked_posts": 6,
+        "realized_total_views": 4279652.0,
+        "views_per_inr": 4.279652
+      },
+      "most_followed": {
+        "total_spend": 1000000.0,
+        "creators_booked": 10,
+        "posts_booked": 15,
+        "posts_observed": 12,
+        "creators_no_post": 1,
+        "missing_booked_posts": 3,
+        "realized_total_views": 1557670.0,
+        "views_per_inr": 1.55767
+      }
+    },
+    {
+      "as_of": "2018-10-01",
+      "horizon_end": "2018-11-30",
+      "formula": "followers",
+      "budget": 1000000.0,
+      "winner": "make_plan",
+      "view_diff_plan_minus_mf": 1296705.0,
+      "view_ratio_plan_over_mf": 10.719480110633896,
+      "make_plan": {
+        "total_spend": 1000000.0,
+        "predicted_range": {
+          "low": 793618,
+          "expected": 1192959,
+          "high": 1779119
+        },
+        "realized_in_predicted_range": true,
+        "creators_booked": 35,
+        "posts_booked": 35,
+        "posts_observed": 31,
+        "creators_no_post": 4,
+        "missing_booked_posts": 4,
+        "realized_total_views": 1430118.0,
+        "views_per_inr": 1.430118
+      },
+      "most_followed": {
+        "total_spend": 1000000.0,
+        "creators_booked": 5,
+        "posts_booked": 5,
+        "posts_observed": 4,
+        "creators_no_post": 1,
+        "missing_booked_posts": 1,
+        "realized_total_views": 133413.0,
+        "views_per_inr": 0.133413
+      }
+    },
+    {
+      "as_of": "2018-12-01",
+      "horizon_end": "2019-01-30",
+      "formula": "blended",
+      "budget": 1000000.0,
+      "winner": "make_plan",
+      "view_diff_plan_minus_mf": 1011805.0,
+      "view_ratio_plan_over_mf": 3.7771281924602356,
+      "make_plan": {
+        "total_spend": 1000000.0,
+        "predicted_range": {
+          "low": 887151,
+          "expected": 1217081,
+          "high": 1643973
+        },
+        "realized_in_predicted_range": true,
+        "creators_booked": 43,
+        "posts_booked": 43,
+        "posts_observed": 42,
+        "creators_no_post": 1,
+        "missing_booked_posts": 1,
+        "realized_total_views": 1376140.0,
+        "views_per_inr": 1.37614
+      },
+      "most_followed": {
+        "total_spend": 996000.0,
+        "creators_booked": 4,
+        "posts_booked": 4,
+        "posts_observed": 4,
+        "creators_no_post": 0,
+        "missing_booked_posts": 0,
+        "realized_total_views": 364335.0,
+        "views_per_inr": 0.36579819277108433
+      }
+    },
+    {
+      "as_of": "2018-12-01",
+      "horizon_end": "2019-01-30",
+      "formula": "cpm",
+      "budget": 1000000.0,
+      "winner": "most_followed",
+      "view_diff_plan_minus_mf": -15337873.0,
+      "view_ratio_plan_over_mf": 0.0804892691285954,
+      "make_plan": {
+        "total_spend": 1000000.0,
+        "predicted_range": {
+          "low": 1177380,
+          "expected": 1562829,
+          "high": 2040834
+        },
+        "realized_in_predicted_range": true,
+        "creators_booked": 40,
+        "posts_booked": 40,
+        "posts_observed": 37,
+        "creators_no_post": 3,
+        "missing_booked_posts": 3,
+        "realized_total_views": 1342599.0,
+        "views_per_inr": 1.342599
+      },
+      "most_followed": {
+        "total_spend": 1000000.0,
+        "creators_booked": 9,
+        "posts_booked": 18,
+        "posts_observed": 16,
+        "creators_no_post": 1,
+        "missing_booked_posts": 2,
+        "realized_total_views": 16680472.0,
+        "views_per_inr": 16.680472
+      }
+    },
+    {
+      "as_of": "2018-12-01",
+      "horizon_end": "2019-01-30",
+      "formula": "followers",
+      "budget": 1000000.0,
+      "winner": "make_plan",
+      "view_diff_plan_minus_mf": 1844972.0,
+      "view_ratio_plan_over_mf": 9.385550273159469,
+      "make_plan": {
+        "total_spend": 999000.0,
+        "predicted_range": {
+          "low": 1244788,
+          "expected": 2058437,
+          "high": 3623185
+        },
+        "realized_in_predicted_range": true,
+        "creators_booked": 30,
+        "posts_booked": 30,
+        "posts_observed": 29,
+        "creators_no_post": 1,
+        "missing_booked_posts": 1,
+        "realized_total_views": 2064990.0,
+        "views_per_inr": 2.067057057057057
+      },
+      "most_followed": {
+        "total_spend": 1000000.0,
+        "creators_booked": 4,
+        "posts_booked": 4,
+        "posts_observed": 4,
+        "creators_no_post": 0,
+        "missing_booked_posts": 0,
+        "realized_total_views": 220018.0,
+        "views_per_inr": 0.220018
+      }
+    },
+    {
+      "as_of": "2019-02-01",
+      "horizon_end": "2019-04-02",
+      "formula": "blended",
+      "budget": 1000000.0,
+      "winner": "make_plan",
+      "view_diff_plan_minus_mf": 1867863.0,
+      "view_ratio_plan_over_mf": 8.157166504456315,
+      "make_plan": {
+        "total_spend": 1000000.0,
+        "predicted_range": {
+          "low": 915163,
+          "expected": 1199445,
+          "high": 1527430
+        },
+        "realized_in_predicted_range": false,
+        "creators_booked": 38,
+        "posts_booked": 38,
+        "posts_observed": 36,
+        "creators_no_post": 2,
+        "missing_booked_posts": 2,
+        "realized_total_views": 2128841.0,
+        "views_per_inr": 2.128841
+      },
+      "most_followed": {
+        "total_spend": 1000000.0,
+        "creators_booked": 5,
+        "posts_booked": 5,
+        "posts_observed": 5,
+        "creators_no_post": 0,
+        "missing_booked_posts": 0,
+        "realized_total_views": 260978.0,
+        "views_per_inr": 0.260978
+      }
+    },
+    {
+      "as_of": "2019-02-01",
+      "horizon_end": "2019-04-02",
+      "formula": "cpm",
+      "budget": 1000000.0,
+      "winner": "most_followed",
+      "view_diff_plan_minus_mf": -4380243.0,
+      "view_ratio_plan_over_mf": 0.36636761745308666,
+      "make_plan": {
+        "total_spend": 1000000.0,
+        "predicted_range": {
+          "low": 1166422,
+          "expected": 1499385,
+          "high": 1905212
+        },
+        "realized_in_predicted_range": false,
+        "creators_booked": 38,
+        "posts_booked": 38,
+        "posts_observed": 35,
+        "creators_no_post": 3,
+        "missing_booked_posts": 3,
+        "realized_total_views": 2532666.0,
+        "views_per_inr": 2.532666
+      },
+      "most_followed": {
+        "total_spend": 999000.0,
+        "creators_booked": 11,
+        "posts_booked": 17,
+        "posts_observed": 12,
+        "creators_no_post": 2,
+        "missing_booked_posts": 5,
+        "realized_total_views": 6912909.0,
+        "views_per_inr": 6.9198288288288285
+      }
+    },
+    {
+      "as_of": "2019-02-01",
+      "horizon_end": "2019-04-02",
+      "formula": "followers",
+      "budget": 1000000.0,
+      "winner": "make_plan",
+      "view_diff_plan_minus_mf": 1877896.0,
+      "view_ratio_plan_over_mf": 63.885808050365014,
+      "make_plan": {
+        "total_spend": 998000.0,
+        "predicted_range": {
+          "low": 752450,
+          "expected": 1024247,
+          "high": 1336257
+        },
+        "realized_in_predicted_range": false,
+        "creators_booked": 28,
+        "posts_booked": 28,
+        "posts_observed": 27,
+        "creators_no_post": 1,
+        "missing_booked_posts": 1,
+        "realized_total_views": 1907758.0,
+        "views_per_inr": 1.9115811623246493
+      },
+      "most_followed": {
+        "total_spend": 1000000.0,
+        "creators_booked": 5,
+        "posts_booked": 5,
+        "posts_observed": 2,
+        "creators_no_post": 3,
+        "missing_booked_posts": 3,
+        "realized_total_views": 29862.0,
+        "views_per_inr": 0.029862
+      }
+    },
+    {
+      "as_of": "2019-04-01",
+      "horizon_end": "2019-05-31",
+      "formula": "blended",
+      "budget": 1000000.0,
+      "winner": "most_followed",
+      "view_diff_plan_minus_mf": -3068197.0,
+      "view_ratio_plan_over_mf": 0.2348517608002917,
+      "make_plan": {
+        "total_spend": 1000000.0,
+        "predicted_range": {
+          "low": 814508,
+          "expected": 1135745,
+          "high": 1566253
+        },
+        "realized_in_predicted_range": true,
+        "creators_booked": 31,
+        "posts_booked": 31,
+        "posts_observed": 27,
+        "creators_no_post": 4,
+        "missing_booked_posts": 4,
+        "realized_total_views": 941741.0,
+        "views_per_inr": 0.941741
+      },
+      "most_followed": {
+        "total_spend": 998000.0,
+        "creators_booked": 5,
+        "posts_booked": 5,
+        "posts_observed": 5,
+        "creators_no_post": 0,
+        "missing_booked_posts": 0,
+        "realized_total_views": 4009938.0,
+        "views_per_inr": 4.017973947895792
+      }
+    },
+    {
+      "as_of": "2019-04-01",
+      "horizon_end": "2019-05-31",
+      "formula": "cpm",
+      "budget": 1000000.0,
+      "winner": "most_followed",
+      "view_diff_plan_minus_mf": -1291275.0,
+      "view_ratio_plan_over_mf": 0.6467926107572647,
+      "make_plan": {
+        "total_spend": 1000000.0,
+        "predicted_range": {
+          "low": 1203629,
+          "expected": 1568721,
+          "high": 2063001
+        },
+        "realized_in_predicted_range": false,
+        "creators_booked": 44,
+        "posts_booked": 44,
+        "posts_observed": 35,
+        "creators_no_post": 9,
+        "missing_booked_posts": 9,
+        "realized_total_views": 2364580.0,
+        "views_per_inr": 2.36458
+      },
+      "most_followed": {
+        "total_spend": 999000.0,
+        "creators_booked": 10,
+        "posts_booked": 16,
+        "posts_observed": 12,
+        "creators_no_post": 1,
+        "missing_booked_posts": 4,
+        "realized_total_views": 3655855.0,
+        "views_per_inr": 3.6595145145145147
+      }
+    },
+    {
+      "as_of": "2019-04-01",
+      "horizon_end": "2019-05-31",
+      "formula": "followers",
+      "budget": 1000000.0,
+      "winner": "make_plan",
+      "view_diff_plan_minus_mf": 758632.0,
+      "view_ratio_plan_over_mf": 7.207101947308133,
+      "make_plan": {
+        "total_spend": 999000.0,
+        "predicted_range": {
+          "low": 687507,
+          "expected": 997948,
+          "high": 1390972
+        },
+        "realized_in_predicted_range": true,
+        "creators_booked": 26,
+        "posts_booked": 26,
+        "posts_observed": 23,
+        "creators_no_post": 3,
+        "missing_booked_posts": 3,
+        "realized_total_views": 880852.0,
+        "views_per_inr": 0.8817337337337338
+      },
+      "most_followed": {
+        "total_spend": 999000.0,
+        "creators_booked": 4,
+        "posts_booked": 4,
+        "posts_observed": 2,
+        "creators_no_post": 2,
+        "missing_booked_posts": 2,
+        "realized_total_views": 122220.0,
+        "views_per_inr": 0.12234234234234234
+      }
+    }
+  ],
+  "elapsed_seconds": 10.05
+}
