@@ -1,0 +1,903 @@
+{
+  "input_path": "/Users/ADMIN/Documents/GitHub/Spend_It_Right/data/processed/posts.csv",
+  "seed": 42,
+  "dataset": {
+    "total_rows": 113242,
+    "creators": 341,
+    "topics": 16,
+    "min_date": "2006-10-02",
+    "max_date": "2019-06-30",
+    "comments_missing": 113242,
+    "likes_missing": 1108,
+    "followers_missing": 49745,
+    "all_timestamps_midnight_utc": true,
+    "same_creator_same_timestamp_pairs": 23025,
+    "own_stats_recorded_after_publish": 113242,
+    "rows_with_prior_posts": 112654,
+    "rows_with_late_prior_stats_any": 112654,
+    "rows_with_late_prior_stats_window": 112654
+  },
+  "split": {
+    "train_end": "2018-01-01",
+    "val_end": "2018-09-14",
+    "test_min_date": "2018-09-15",
+    "test_max_date": "2019-06-30",
+    "test_rows_total": 16968,
+    "test_rows_evaluated": 16966,
+    "test_cold_start_skipped": 2
+  },
+  "check_1_later_post_test": {
+    "models": {
+      "lgbm_p50": {
+        "mae_log_views": 1.0020956218131793,
+        "rmse_log_views": 1.519370808176821,
+        "pinball_q50_log_views": 0.5010478109065897,
+        "mean_bias_pred_minus_actual": 0.16978497551584515,
+        "median_bias_pred_minus_actual": 0.13277095824157747,
+        "p_actual_le_pred": 0.5585877637628197
+      },
+      "prev_10_median": {
+        "mae_log_views": 1.0520882133702563,
+        "rmse_log_views": 1.6494355459841814,
+        "pinball_q50_log_views": 0.5260441066851281,
+        "mean_bias_pred_minus_actual": 0.2055192870944047,
+        "median_bias_pred_minus_actual": 0.10936665905073006,
+        "p_actual_le_pred": 0.5525757397147235
+      },
+      "baseline_1_recent_mean": {
+        "mae_log_views": 1.3037040193663696,
+        "rmse_log_views": 1.946231841866881,
+        "pinball_q50_log_views": 0.6518520096831848,
+        "mean_bias_pred_minus_actual": 0.8278044661672336,
+        "median_bias_pred_minus_actual": 0.5823508942303044,
+        "p_actual_le_pred": 0.7145467405399033
+      }
+    },
+    "by_creator_size": [
+      {
+        "slice": "<1k",
+        "n": 2630,
+        "mae_lgbm_p50": 0.9948964039267715,
+        "mae_b1_mean10": 1.160038340713,
+        "mae_prev_med10": 1.0279058846379934,
+        "diff_vs_b1": -0.16514193678622846,
+        "diff_vs_med10": -0.033009480711221895,
+        "lgbm_pinball_q50": 0.49744820196338574,
+        "worse_than_med10": false,
+        "worse_than_b1": false
+      },
+      {
+        "slice": "1k-5k",
+        "n": 4691,
+        "mae_lgbm_p50": 0.789854235881946,
+        "mae_b1_mean10": 1.0285140129043584,
+        "mae_prev_med10": 0.8010054449344007,
+        "diff_vs_b1": -0.23865977702241237,
+        "diff_vs_med10": -0.011151209052454703,
+        "lgbm_pinball_q50": 0.394927117940973,
+        "worse_than_med10": false,
+        "worse_than_b1": false
+      },
+      {
+        "slice": "5k-20k",
+        "n": 4068,
+        "mae_lgbm_p50": 0.8301211196363829,
+        "mae_b1_mean10": 1.105366645710758,
+        "mae_prev_med10": 0.8712937749513109,
+        "diff_vs_b1": -0.27524552607437514,
+        "diff_vs_med10": -0.041172655314927975,
+        "lgbm_pinball_q50": 0.41506055981819145,
+        "worse_than_med10": false,
+        "worse_than_b1": false
+      },
+      {
+        "slice": "20k-100k",
+        "n": 4258,
+        "mae_lgbm_p50": 1.4629400776133616,
+        "mae_b1_mean10": 1.954989327319395,
+        "mae_prev_med10": 1.5766924672287472,
+        "diff_vs_b1": -0.49204924970603336,
+        "diff_vs_med10": -0.11375238961538559,
+        "lgbm_pinball_q50": 0.7314700388066808,
+        "worse_than_med10": false,
+        "worse_than_b1": false
+      },
+      {
+        "slice": ">=100k",
+        "n": 1319,
+        "mae_lgbm_p50": 0.813979523634784,
+        "mae_b1_mean10": 1.0780942012759231,
+        "mae_prev_med10": 0.8573464801308802,
+        "diff_vs_b1": -0.26411467764113916,
+        "diff_vs_med10": -0.04336695649609623,
+        "lgbm_pinball_q50": 0.406989761817392,
+        "worse_than_med10": false,
+        "worse_than_b1": false
+      }
+    ],
+    "by_topic": [
+      {
+        "slice": "cleanser",
+        "n": 120,
+        "mae_lgbm_p50": 0.7062103772295701,
+        "mae_b1_mean10": 1.0682550946112632,
+        "mae_prev_med10": 0.6902017242711238,
+        "diff_vs_b1": -0.3620447173816931,
+        "diff_vs_med10": 0.016008652958446334,
+        "lgbm_pinball_q50": 0.35310518861478507,
+        "worse_than_med10": true,
+        "worse_than_b1": false
+      },
+      {
+        "slice": "beauty",
+        "n": 1404,
+        "mae_lgbm_p50": 0.8395060700449102,
+        "mae_b1_mean10": 1.1799533455813283,
+        "mae_prev_med10": 0.835038025669629,
+        "diff_vs_b1": -0.34044727553641807,
+        "diff_vs_med10": 0.004468044375281144,
+        "lgbm_pinball_q50": 0.4197530350224551,
+        "worse_than_med10": true,
+        "worse_than_b1": false
+      },
+      {
+        "slice": "haircare",
+        "n": 199,
+        "mae_lgbm_p50": 0.8864106026575972,
+        "mae_b1_mean10": 1.3193457941574667,
+        "mae_prev_med10": 0.8834198957580909,
+        "diff_vs_b1": -0.4329351914998695,
+        "diff_vs_med10": 0.0029907068995063124,
+        "lgbm_pinball_q50": 0.4432053013287986,
+        "worse_than_med10": true,
+        "worse_than_b1": false
+      },
+      {
+        "slice": "sunscreen",
+        "n": 131,
+        "mae_lgbm_p50": 0.5810264912370976,
+        "mae_b1_mean10": 0.6630482380218969,
+        "mae_prev_med10": 0.5785396395111428,
+        "diff_vs_b1": -0.08202174678479934,
+        "diff_vs_med10": 0.002486851725954753,
+        "lgbm_pinball_q50": 0.2905132456185488,
+        "worse_than_med10": true,
+        "worse_than_b1": false
+      },
+      {
+        "slice": "moisturizer",
+        "n": 274,
+        "mae_lgbm_p50": 0.7863091024054962,
+        "mae_b1_mean10": 1.0143412281067081,
+        "mae_prev_med10": 0.7843334946730789,
+        "diff_vs_b1": -0.2280321257012119,
+        "diff_vs_med10": 0.0019756077324173393,
+        "lgbm_pinball_q50": 0.3931545512027481,
+        "worse_than_med10": true,
+        "worse_than_b1": false
+      },
+      {
+        "slice": "workout",
+        "n": 2816,
+        "mae_lgbm_p50": 0.8074246686929151,
+        "mae_b1_mean10": 1.0683314432696767,
+        "mae_prev_med10": 0.8129219915799627,
+        "diff_vs_b1": -0.2609067745767616,
+        "diff_vs_med10": -0.005497322887047629,
+        "lgbm_pinball_q50": 0.40371233434645754,
+        "worse_than_med10": false,
+        "worse_than_b1": false
+      },
+      {
+        "slice": "gym",
+        "n": 1851,
+        "mae_lgbm_p50": 0.8246644750270958,
+        "mae_b1_mean10": 1.0855225280194274,
+        "mae_prev_med10": 0.830706944253971,
+        "diff_vs_b1": -0.26085805299233156,
+        "diff_vs_med10": -0.0060424692268751246,
+        "lgbm_pinball_q50": 0.4123322375135479,
+        "worse_than_med10": false,
+        "worse_than_b1": false
+      },
+      {
+        "slice": "student_lifestyle",
+        "n": 158,
+        "mae_lgbm_p50": 0.6608801839574652,
+        "mae_b1_mean10": 0.9052616214882915,
+        "mae_prev_med10": 0.671823505622798,
+        "diff_vs_b1": -0.2443814375308263,
+        "diff_vs_med10": -0.01094332166533285,
+        "lgbm_pinball_q50": 0.3304400919787326,
+        "worse_than_med10": false,
+        "worse_than_b1": false
+      },
+      {
+        "slice": "skincare",
+        "n": 1021,
+        "mae_lgbm_p50": 0.7969041292771238,
+        "mae_b1_mean10": 1.0979895621598805,
+        "mae_prev_med10": 0.8121883177902081,
+        "diff_vs_b1": -0.3010854328827567,
+        "diff_vs_med10": -0.015284188513084218,
+        "lgbm_pinball_q50": 0.3984520646385619,
+        "worse_than_med10": false,
+        "worse_than_b1": false
+      },
+      {
+        "slice": "protein",
+        "n": 1000,
+        "mae_lgbm_p50": 0.709322418217249,
+        "mae_b1_mean10": 0.9433866597521694,
+        "mae_prev_med10": 0.7260977198515504,
+        "diff_vs_b1": -0.23406424153492045,
+        "diff_vs_med10": -0.01677530163430141,
+        "lgbm_pinball_q50": 0.3546612091086245,
+        "worse_than_med10": false,
+        "worse_than_b1": false
+      },
+      {
+        "slice": "makeup",
+        "n": 3044,
+        "mae_lgbm_p50": 0.7247229597513156,
+        "mae_b1_mean10": 0.9611980588048283,
+        "mae_prev_med10": 0.7417160309835076,
+        "diff_vs_b1": -0.23647509905351272,
+        "diff_vs_med10": -0.01699307123219196,
+        "lgbm_pinball_q50": 0.3623614798756578,
+        "worse_than_med10": false,
+        "worse_than_b1": false
+      },
+      {
+        "slice": "fitness",
+        "n": 1272,
+        "mae_lgbm_p50": 0.8551246842012006,
+        "mae_b1_mean10": 1.0094226697695838,
+        "mae_prev_med10": 0.8761181066156428,
+        "diff_vs_b1": -0.15429798556838326,
+        "diff_vs_med10": -0.020993422414442242,
+        "lgbm_pinball_q50": 0.4275623421006003,
+        "worse_than_med10": false,
+        "worse_than_b1": false
+      },
+      {
+        "slice": "serum",
+        "n": 496,
+        "mae_lgbm_p50": 0.6563906031330202,
+        "mae_b1_mean10": 0.7992223539945925,
+        "mae_prev_med10": 0.6794463424074098,
+        "diff_vs_b1": -0.1428317508615723,
+        "diff_vs_med10": -0.02305573927438953,
+        "lgbm_pinball_q50": 0.3281953015665101,
+        "worse_than_med10": false,
+        "worse_than_b1": false
+      },
+      {
+        "slice": "spf",
+        "n": 108,
+        "mae_lgbm_p50": 0.7090700836630222,
+        "mae_b1_mean10": 0.9092832323568295,
+        "mae_prev_med10": 0.7343319549639886,
+        "diff_vs_b1": -0.20021314869380735,
+        "diff_vs_med10": -0.025261871300966465,
+        "lgbm_pinball_q50": 0.3545350418315111,
+        "worse_than_med10": false,
+        "worse_than_b1": false
+      },
+      {
+        "slice": "shampoo",
+        "n": 60,
+        "mae_lgbm_p50": 0.7387305958482736,
+        "mae_b1_mean10": 0.9589874810572402,
+        "mae_prev_med10": 0.772183722395393,
+        "diff_vs_b1": -0.22025688520896658,
+        "diff_vs_med10": -0.033453126547119405,
+        "lgbm_pinball_q50": 0.3693652979241368,
+        "worse_than_med10": false,
+        "worse_than_b1": false
+      },
+      {
+        "slice": "college_lifestyle",
+        "n": 3012,
+        "mae_lgbm_p50": 2.0260268367913277,
+        "mae_b1_mean10": 2.562829057200804,
+        "mae_prev_med10": 2.2592454598157357,
+        "diff_vs_b1": -0.5368022204094762,
+        "diff_vs_med10": -0.233218623024408,
+        "lgbm_pinball_q50": 1.0130134183956638,
+        "worse_than_med10": false,
+        "worse_than_b1": false
+      }
+    ],
+    "by_history_len": [
+      {
+        "slice": "1-9",
+        "n": 18,
+        "mae_lgbm_p50": 1.755245773813177,
+        "mae_b1_mean10": 3.411333925051127,
+        "mae_prev_med10": 2.1565823909874884,
+        "diff_vs_b1": -1.6560881512379502,
+        "diff_vs_med10": -0.40133661717431135,
+        "lgbm_pinball_q50": 0.8776228869065885,
+        "worse_than_med10": false,
+        "worse_than_b1": false
+      },
+      {
+        "slice": "10-49",
+        "n": 399,
+        "mae_lgbm_p50": 0.9406348536340514,
+        "mae_b1_mean10": 1.430244105629652,
+        "mae_prev_med10": 0.9883345330792529,
+        "diff_vs_b1": -0.48960925199560057,
+        "diff_vs_med10": -0.04769967944520148,
+        "lgbm_pinball_q50": 0.4703174268170257,
+        "worse_than_med10": false,
+        "worse_than_b1": false
+      },
+      {
+        "slice": "50-199",
+        "n": 3880,
+        "mae_lgbm_p50": 0.8531502780234803,
+        "mae_b1_mean10": 1.1716415901299808,
+        "mae_prev_med10": 0.8715894488345967,
+        "diff_vs_b1": -0.3184913121065005,
+        "diff_vs_med10": -0.018439170811116345,
+        "lgbm_pinball_q50": 0.42657513901174016,
+        "worse_than_med10": false,
+        "worse_than_b1": false
+      },
+      {
+        "slice": "200-499",
+        "n": 5850,
+        "mae_lgbm_p50": 0.7548097819562309,
+        "mae_b1_mean10": 1.0005709394174045,
+        "mae_prev_med10": 0.7541816591408276,
+        "diff_vs_b1": -0.24576115746117355,
+        "diff_vs_med10": 0.0006281228154033647,
+        "lgbm_pinball_q50": 0.37740489097811547,
+        "worse_than_med10": true,
+        "worse_than_b1": false
+      },
+      {
+        "slice": "500+",
+        "n": 6819,
+        "mae_lgbm_p50": 1.3005992500335415,
+        "mae_b1_mean10": 1.6259365916522264,
+        "mae_prev_med10": 1.4111797769249588,
+        "diff_vs_b1": -0.3253373416186849,
+        "diff_vs_med10": -0.11058052689141729,
+        "lgbm_pinball_q50": 0.6502996250167707,
+        "worse_than_med10": false,
+        "worse_than_b1": false
+      }
+    ]
+  },
+  "check_2_llm_test_sample": {
+    "model_tag": "gemini:gemini-3.5-flash-lite",
+    "cache_path": "model/artifacts/llm_test_cache.jsonl",
+    "sample_size": 50,
+    "n_answered": 50,
+    "n_cached": 50,
+    "n_new_calls": 0,
+    "n_errors": 0,
+    "n_pending": 0,
+    "stopped_early_reason": null,
+    "comparison": {
+      "n_answered": 50,
+      "models": [
+        {
+          "model": "LLM baseline",
+          "mae_log_views": 0.9503950696857002,
+          "rmse_log_views": 1.5206326901188028,
+          "pinball_q50_log_views": 0.4751975348428501,
+          "diff_vs_lgbm_mae": 0.09791880308169065
+        },
+        {
+          "model": "LightGBM p50",
+          "mae_log_views": 0.8524762666040095,
+          "rmse_log_views": 1.407515175798244,
+          "pinball_q50_log_views": 0.4262381333020048,
+          "diff_vs_lgbm_mae": 0.0
+        },
+        {
+          "model": "Prev-10 median",
+          "mae_log_views": 0.9324294013373341,
+          "rmse_log_views": 1.6316561504827387,
+          "pinball_q50_log_views": 0.46621470066866705,
+          "diff_vs_lgbm_mae": 0.07995313473332455
+        },
+        {
+          "model": "Baseline 1 (recent mean)",
+          "mae_log_views": 1.2958083939506395,
+          "rmse_log_views": 2.125987077345014,
+          "pinball_q50_log_views": 0.6479041969753198,
+          "diff_vs_lgbm_mae": 0.44333212734662997
+        }
+      ]
+    }
+  },
+  "check_3_interval_test": {
+    "calibration_offsets": {
+      "q_lo": 0.3878462386757173,
+      "q_hi": 0.015096789053827386,
+      "method": "asymmetric_two_sided_cqr"
+    },
+    "raw": {
+      "below_low": 0.16733466933867736,
+      "below_p50": 0.5585877637628197,
+      "above_high": 0.08393257102440174,
+      "in_interval_80": 0.7487327596369209,
+      "mean_width_log_views": 2.6189927102695947,
+      "median_width_log_views": 2.5454368602681696,
+      "pinball_q10": 0.3021666872731139,
+      "pinball_q50": 0.5010478109065897,
+      "pinball_q90": 0.24881398179966996
+    },
+    "calibrated": {
+      "below_low": 0.09737121301426382,
+      "below_p50": 0.5585877637628197,
+      "above_high": 0.08263585995520453,
+      "in_interval_80": 0.8199929270305316,
+      "mean_width_log_views": 3.02193573799914,
+      "median_width_log_views": 2.9483798879977154,
+      "pinball_q10": 0.29127395717076393,
+      "pinball_q50": 0.5010478109065897,
+      "pinball_q90": 0.24906754505597267
+    },
+    "raw_quantile_crossings": {
+      "p10_gt_p50": 0,
+      "p50_gt_p90": 0,
+      "any": 0,
+      "total_rows": 16966
+    }
+  },
+  "check_4_plan_test": {
+    "input_path": "/Users/ADMIN/Documents/GitHub/Spend_It_Right/data/processed/posts.csv",
+    "budget": 1000000.0,
+    "horizon_days": 60,
+    "start_dates": [
+      "2018-10-01",
+      "2018-12-01",
+      "2019-02-01",
+      "2019-04-01"
+    ],
+    "price_formulas": [
+      "blended",
+      "cpm",
+      "followers"
+    ],
+    "audit_use_llm": false,
+    "audit_cache_present": false,
+    "followers_snapshot_caveat": "followers were recorded after publishing on 113242/113242 rows (after the test-period start dates).",
+    "summary": {
+      "wins": 8,
+      "losses": 4,
+      "ties": 0,
+      "total_runs": 12
+    },
+    "runs": [
+      {
+        "as_of": "2018-10-01",
+        "horizon_end": "2018-11-30",
+        "formula": "blended",
+        "budget": 1000000.0,
+        "winner": "make_plan",
+        "view_diff_plan_minus_mf": 491689.0,
+        "view_ratio_plan_over_mf": 4.57412643836911,
+        "make_plan": {
+          "total_spend": 1000000.0,
+          "predicted_range": {
+            "low": 669449,
+            "expected": 940182,
+            "high": 1289607
+          },
+          "realized_in_predicted_range": false,
+          "creators_booked": 33,
+          "posts_booked": 33,
+          "posts_observed": 29,
+          "creators_no_post": 4,
+          "missing_booked_posts": 4,
+          "realized_total_views": 629258.0,
+          "views_per_inr": 0.629258
+        },
+        "most_followed": {
+          "total_spend": 1000000.0,
+          "creators_booked": 5,
+          "posts_booked": 5,
+          "posts_observed": 5,
+          "creators_no_post": 0,
+          "missing_booked_posts": 0,
+          "realized_total_views": 137569.0,
+          "views_per_inr": 0.137569
+        }
+      },
+      {
+        "as_of": "2018-10-01",
+        "horizon_end": "2018-11-30",
+        "formula": "cpm",
+        "budget": 1000000.0,
+        "winner": "make_plan",
+        "view_diff_plan_minus_mf": 2721982.0,
+        "view_ratio_plan_over_mf": 2.747470260067922,
+        "make_plan": {
+          "total_spend": 1000000.0,
+          "predicted_range": {
+            "low": 1228054,
+            "expected": 1566567,
+            "high": 1970563
+          },
+          "realized_in_predicted_range": false,
+          "creators_booked": 49,
+          "posts_booked": 49,
+          "posts_observed": 43,
+          "creators_no_post": 6,
+          "missing_booked_posts": 6,
+          "realized_total_views": 4279652.0,
+          "views_per_inr": 4.279652
+        },
+        "most_followed": {
+          "total_spend": 1000000.0,
+          "creators_booked": 10,
+          "posts_booked": 15,
+          "posts_observed": 12,
+          "creators_no_post": 1,
+          "missing_booked_posts": 3,
+          "realized_total_views": 1557670.0,
+          "views_per_inr": 1.55767
+        }
+      },
+      {
+        "as_of": "2018-10-01",
+        "horizon_end": "2018-11-30",
+        "formula": "followers",
+        "budget": 1000000.0,
+        "winner": "make_plan",
+        "view_diff_plan_minus_mf": 1296705.0,
+        "view_ratio_plan_over_mf": 10.719480110633896,
+        "make_plan": {
+          "total_spend": 1000000.0,
+          "predicted_range": {
+            "low": 793618,
+            "expected": 1192959,
+            "high": 1779119
+          },
+          "realized_in_predicted_range": true,
+          "creators_booked": 35,
+          "posts_booked": 35,
+          "posts_observed": 31,
+          "creators_no_post": 4,
+          "missing_booked_posts": 4,
+          "realized_total_views": 1430118.0,
+          "views_per_inr": 1.430118
+        },
+        "most_followed": {
+          "total_spend": 1000000.0,
+          "creators_booked": 5,
+          "posts_booked": 5,
+          "posts_observed": 4,
+          "creators_no_post": 1,
+          "missing_booked_posts": 1,
+          "realized_total_views": 133413.0,
+          "views_per_inr": 0.133413
+        }
+      },
+      {
+        "as_of": "2018-12-01",
+        "horizon_end": "2019-01-30",
+        "formula": "blended",
+        "budget": 1000000.0,
+        "winner": "make_plan",
+        "view_diff_plan_minus_mf": 1011805.0,
+        "view_ratio_plan_over_mf": 3.7771281924602356,
+        "make_plan": {
+          "total_spend": 1000000.0,
+          "predicted_range": {
+            "low": 887151,
+            "expected": 1217081,
+            "high": 1643973
+          },
+          "realized_in_predicted_range": true,
+          "creators_booked": 43,
+          "posts_booked": 43,
+          "posts_observed": 42,
+          "creators_no_post": 1,
+          "missing_booked_posts": 1,
+          "realized_total_views": 1376140.0,
+          "views_per_inr": 1.37614
+        },
+        "most_followed": {
+          "total_spend": 996000.0,
+          "creators_booked": 4,
+          "posts_booked": 4,
+          "posts_observed": 4,
+          "creators_no_post": 0,
+          "missing_booked_posts": 0,
+          "realized_total_views": 364335.0,
+          "views_per_inr": 0.36579819277108433
+        }
+      },
+      {
+        "as_of": "2018-12-01",
+        "horizon_end": "2019-01-30",
+        "formula": "cpm",
+        "budget": 1000000.0,
+        "winner": "most_followed",
+        "view_diff_plan_minus_mf": -15337873.0,
+        "view_ratio_plan_over_mf": 0.0804892691285954,
+        "make_plan": {
+          "total_spend": 1000000.0,
+          "predicted_range": {
+            "low": 1177380,
+            "expected": 1562829,
+            "high": 2040834
+          },
+          "realized_in_predicted_range": true,
+          "creators_booked": 40,
+          "posts_booked": 40,
+          "posts_observed": 37,
+          "creators_no_post": 3,
+          "missing_booked_posts": 3,
+          "realized_total_views": 1342599.0,
+          "views_per_inr": 1.342599
+        },
+        "most_followed": {
+          "total_spend": 1000000.0,
+          "creators_booked": 9,
+          "posts_booked": 18,
+          "posts_observed": 16,
+          "creators_no_post": 1,
+          "missing_booked_posts": 2,
+          "realized_total_views": 16680472.0,
+          "views_per_inr": 16.680472
+        }
+      },
+      {
+        "as_of": "2018-12-01",
+        "horizon_end": "2019-01-30",
+        "formula": "followers",
+        "budget": 1000000.0,
+        "winner": "make_plan",
+        "view_diff_plan_minus_mf": 1844972.0,
+        "view_ratio_plan_over_mf": 9.385550273159469,
+        "make_plan": {
+          "total_spend": 999000.0,
+          "predicted_range": {
+            "low": 1244788,
+            "expected": 2058437,
+            "high": 3623185
+          },
+          "realized_in_predicted_range": true,
+          "creators_booked": 30,
+          "posts_booked": 30,
+          "posts_observed": 29,
+          "creators_no_post": 1,
+          "missing_booked_posts": 1,
+          "realized_total_views": 2064990.0,
+          "views_per_inr": 2.067057057057057
+        },
+        "most_followed": {
+          "total_spend": 1000000.0,
+          "creators_booked": 4,
+          "posts_booked": 4,
+          "posts_observed": 4,
+          "creators_no_post": 0,
+          "missing_booked_posts": 0,
+          "realized_total_views": 220018.0,
+          "views_per_inr": 0.220018
+        }
+      },
+      {
+        "as_of": "2019-02-01",
+        "horizon_end": "2019-04-02",
+        "formula": "blended",
+        "budget": 1000000.0,
+        "winner": "make_plan",
+        "view_diff_plan_minus_mf": 1867863.0,
+        "view_ratio_plan_over_mf": 8.157166504456315,
+        "make_plan": {
+          "total_spend": 1000000.0,
+          "predicted_range": {
+            "low": 915163,
+            "expected": 1199445,
+            "high": 1527430
+          },
+          "realized_in_predicted_range": false,
+          "creators_booked": 38,
+          "posts_booked": 38,
+          "posts_observed": 36,
+          "creators_no_post": 2,
+          "missing_booked_posts": 2,
+          "realized_total_views": 2128841.0,
+          "views_per_inr": 2.128841
+        },
+        "most_followed": {
+          "total_spend": 1000000.0,
+          "creators_booked": 5,
+          "posts_booked": 5,
+          "posts_observed": 5,
+          "creators_no_post": 0,
+          "missing_booked_posts": 0,
+          "realized_total_views": 260978.0,
+          "views_per_inr": 0.260978
+        }
+      },
+      {
+        "as_of": "2019-02-01",
+        "horizon_end": "2019-04-02",
+        "formula": "cpm",
+        "budget": 1000000.0,
+        "winner": "most_followed",
+        "view_diff_plan_minus_mf": -4380243.0,
+        "view_ratio_plan_over_mf": 0.36636761745308666,
+        "make_plan": {
+          "total_spend": 1000000.0,
+          "predicted_range": {
+            "low": 1166422,
+            "expected": 1499385,
+            "high": 1905212
+          },
+          "realized_in_predicted_range": false,
+          "creators_booked": 38,
+          "posts_booked": 38,
+          "posts_observed": 35,
+          "creators_no_post": 3,
+          "missing_booked_posts": 3,
+          "realized_total_views": 2532666.0,
+          "views_per_inr": 2.532666
+        },
+        "most_followed": {
+          "total_spend": 999000.0,
+          "creators_booked": 11,
+          "posts_booked": 17,
+          "posts_observed": 12,
+          "creators_no_post": 2,
+          "missing_booked_posts": 5,
+          "realized_total_views": 6912909.0,
+          "views_per_inr": 6.9198288288288285
+        }
+      },
+      {
+        "as_of": "2019-02-01",
+        "horizon_end": "2019-04-02",
+        "formula": "followers",
+        "budget": 1000000.0,
+        "winner": "make_plan",
+        "view_diff_plan_minus_mf": 1877896.0,
+        "view_ratio_plan_over_mf": 63.885808050365014,
+        "make_plan": {
+          "total_spend": 998000.0,
+          "predicted_range": {
+            "low": 752450,
+            "expected": 1024247,
+            "high": 1336257
+          },
+          "realized_in_predicted_range": false,
+          "creators_booked": 28,
+          "posts_booked": 28,
+          "posts_observed": 27,
+          "creators_no_post": 1,
+          "missing_booked_posts": 1,
+          "realized_total_views": 1907758.0,
+          "views_per_inr": 1.9115811623246493
+        },
+        "most_followed": {
+          "total_spend": 1000000.0,
+          "creators_booked": 5,
+          "posts_booked": 5,
+          "posts_observed": 2,
+          "creators_no_post": 3,
+          "missing_booked_posts": 3,
+          "realized_total_views": 29862.0,
+          "views_per_inr": 0.029862
+        }
+      },
+      {
+        "as_of": "2019-04-01",
+        "horizon_end": "2019-05-31",
+        "formula": "blended",
+        "budget": 1000000.0,
+        "winner": "most_followed",
+        "view_diff_plan_minus_mf": -3068197.0,
+        "view_ratio_plan_over_mf": 0.2348517608002917,
+        "make_plan": {
+          "total_spend": 1000000.0,
+          "predicted_range": {
+            "low": 814508,
+            "expected": 1135745,
+            "high": 1566253
+          },
+          "realized_in_predicted_range": true,
+          "creators_booked": 31,
+          "posts_booked": 31,
+          "posts_observed": 27,
+          "creators_no_post": 4,
+          "missing_booked_posts": 4,
+          "realized_total_views": 941741.0,
+          "views_per_inr": 0.941741
+        },
+        "most_followed": {
+          "total_spend": 998000.0,
+          "creators_booked": 5,
+          "posts_booked": 5,
+          "posts_observed": 5,
+          "creators_no_post": 0,
+          "missing_booked_posts": 0,
+          "realized_total_views": 4009938.0,
+          "views_per_inr": 4.017973947895792
+        }
+      },
+      {
+        "as_of": "2019-04-01",
+        "horizon_end": "2019-05-31",
+        "formula": "cpm",
+        "budget": 1000000.0,
+        "winner": "most_followed",
+        "view_diff_plan_minus_mf": -1291275.0,
+        "view_ratio_plan_over_mf": 0.6467926107572647,
+        "make_plan": {
+          "total_spend": 1000000.0,
+          "predicted_range": {
+            "low": 1203629,
+            "expected": 1568721,
+            "high": 2063001
+          },
+          "realized_in_predicted_range": false,
+          "creators_booked": 44,
+          "posts_booked": 44,
+          "posts_observed": 35,
+          "creators_no_post": 9,
+          "missing_booked_posts": 9,
+          "realized_total_views": 2364580.0,
+          "views_per_inr": 2.36458
+        },
+        "most_followed": {
+          "total_spend": 999000.0,
+          "creators_booked": 10,
+          "posts_booked": 16,
+          "posts_observed": 12,
+          "creators_no_post": 1,
+          "missing_booked_posts": 4,
+          "realized_total_views": 3655855.0,
+          "views_per_inr": 3.6595145145145147
+        }
+      },
+      {
+        "as_of": "2019-04-01",
+        "horizon_end": "2019-05-31",
+        "formula": "followers",
+        "budget": 1000000.0,
+        "winner": "make_plan",
+        "view_diff_plan_minus_mf": 758632.0,
+        "view_ratio_plan_over_mf": 7.207101947308133,
+        "make_plan": {
+          "total_spend": 999000.0,
+          "predicted_range": {
+            "low": 687507,
+            "expected": 997948,
+            "high": 1390972
+          },
+          "realized_in_predicted_range": true,
+          "creators_booked": 26,
+          "posts_booked": 26,
+          "posts_observed": 23,
+          "creators_no_post": 3,
+          "missing_booked_posts": 3,
+          "realized_total_views": 880852.0,
+          "views_per_inr": 0.8817337337337338
+        },
+        "most_followed": {
+          "total_spend": 999000.0,
+          "creators_booked": 4,
+          "posts_booked": 4,
+          "posts_observed": 2,
+          "creators_no_post": 2,
+          "missing_booked_posts": 2,
+          "realized_total_views": 122220.0,
+          "views_per_inr": 0.12234234234234234
+        }
+      }
+    ],
+    "elapsed_seconds": 10.11
+  },
+  "elapsed_seconds": 14.56
+}
