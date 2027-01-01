@@ -322,8 +322,10 @@ def _pick_main_risk(plan: dict[str, Any]) -> str:
             continue
         if "simulated" in lower and "price" in lower:
             continue
+        if "optimistic estimate" in lower:
+            continue
         return _clean_plain_line(str(entry))
-    return "If posts move together across creators, the real view range could be wider."
+    return "The total view range is an optimistic estimate; real results may fall below it."
 
 
 def _deterministic_plan_summary(plan: dict[str, Any]) -> str:
@@ -339,8 +341,9 @@ def _deterministic_plan_summary(plan: dict[str, Any]) -> str:
         )
         return (
             f"Spend {total_spend} of {budget}; no creators booked. "
-            f"Expected views: {total_range.get('expected', 0)} "
-            f"(range {total_range.get('low', 0)} to {total_range.get('high', 0)}). "
+            f"Optimistic estimate: {total_range.get('expected', 0)} views "
+            f"(range {total_range.get('low', 0)} to {total_range.get('high', 0)}; "
+            "real results may fall below it). "
             f"{_clean_plain_line(str(reason))} "
             "Prices are simulated."
         )
@@ -350,8 +353,10 @@ def _deterministic_plan_summary(plan: dict[str, Any]) -> str:
         for item in items
     ]
     lines = [
-        f"Spend {total_spend} of budget {budget} for expected {total_range.get('expected')} views "
-        f"(range {total_range.get('low')} to {total_range.get('high')}). "
+        f"Spend {total_spend} of budget {budget}. "
+        f"Optimistic estimate: {total_range.get('expected')} views "
+        f"(range {total_range.get('low')} to {total_range.get('high')}; "
+        "real results may fall below it). "
         f"Back: {', '.join(booked_parts)}."
     ]
 
@@ -383,11 +388,15 @@ def explain_plan(
     plan_json = json.dumps(plan, indent=2)
     prompt = (
         "Write a SHORT, plain-language summary of this campaign plan for a non-technical brand manager.\n"
+        "Use natural, direct prose — never echo these instructions (do not write phrases like 'warn that' "
+        "or repeat words like 'Main thing given up: Gave up').\n"
         "STRICT RULES:\n"
         "- Maximum 120 words total (aim for 70-110 words).\n"
-        "- Start immediately with: total spend (and budget), total expected views with its low-high range, "
-        "and who to back (creator ID, posts, spend).\n"
-        "- Then add one short sentence for the main thing given up, and one for the main risk.\n"
+        "- Start immediately with total spend (and budget), expected total views with the low-high range, "
+        "and a natural note such as: 'This is an optimistic estimate; real results may fall below it.'\n"
+        "- Next, state who to back (creator ID, posts, spend).\n"
+        "- Add one natural sentence for the main trade-off (e.g. 'Main trade-off: <creator> was left out because...') "
+        "and one for the main risk.\n"
         "- Explicitly say that creator prices are simulated.\n"
         "- Do NOT use technical words such as Monte Carlo, split-normal, percentile, optimizer, PuLP, p10, p50, or p90.\n"
         "- Copy every number EXACTLY as it appears in plan.json. Do NOT convert numbers to lakh or crore, "

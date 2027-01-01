@@ -835,6 +835,10 @@ def make_plan(
         given_up.append(unbookable_reason)
 
     could_be_wrong_if.append(
+        "The total view range is an optimistic estimate; real results may fall below it "
+        "(for example if creators do not post, posts underperform together, or forecasts run high)."
+    )
+    could_be_wrong_if.append(
         (
             f"The total view range is estimated with {n_simulations:,} Monte Carlo draws "
             "assuming independent post outcomes from each creator's 10th/50th/90th forecasts "

@@ -149,6 +149,8 @@ def test_fake_samples_plan_budgets_1000000_and_600000(budget: int) -> None:
         assert plan["total_range"]["high"] < naive_high
 
     joined_notes = " ".join(plan["could_be_wrong_if"]).lower()
+    assert "optimistic estimate" in joined_notes
+    assert "may fall below it" in joined_notes
     assert "independent" in joined_notes
     assert "simulated" in joined_notes
 

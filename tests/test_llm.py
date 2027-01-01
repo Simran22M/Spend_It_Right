@@ -330,12 +330,14 @@ def test_explain_plan_offline_fallback_is_short_plain_and_grounded() -> None:
     lower = text.lower()
     assert res["used_llm"] is False
     assert len(text.split()) <= 120
-    # Starts with spend, expected views + range, and who to back
-    first_sentence = text.split(".", 1)[0]
-    assert str(plan["total_spend"]) in first_sentence
-    assert str(plan["total_range"]["expected"]) in first_sentence
-    assert str(plan["total_range"]["low"]) in first_sentence
-    assert str(plan["total_range"]["high"]) in first_sentence
+    # Starts with spend, optimistic estimate + range, and who to back
+    first_two_sentences = ". ".join(text.split(". ")[:2])
+    assert str(plan["total_spend"]) in first_two_sentences
+    assert str(plan["total_range"]["expected"]) in first_two_sentences
+    assert str(plan["total_range"]["low"]) in first_two_sentences
+    assert str(plan["total_range"]["high"]) in first_two_sentences
+    assert "optimistic estimate" in first_two_sentences.lower()
+    assert "may fall below it" in first_two_sentences.lower()
     assert "Back:" in text
     for item in plan["items"]:
         assert item["creator_id"] in text
