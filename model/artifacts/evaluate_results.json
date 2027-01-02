@@ -1,15 +1,24 @@
 {
   "input_path": "/Users/ADMIN/Documents/GitHub/Spend_It_Right/data/processed/posts.csv",
   "seed": 42,
+  "planner_settings": {
+    "risk_penalty": 0.1,
+    "wide_range_threshold": 8.0,
+    "max_creator_share": 0.3,
+    "max_posts_per_creator": 2
+  },
   "dataset": {
     "total_rows": 113242,
     "creators": 341,
     "topics": 16,
     "min_date": "2006-10-02",
     "max_date": "2019-06-30",
+    "stats_recorded_at_min": "2019-10-29",
+    "stats_recorded_at_max": "2019-11-23",
     "comments_missing": 113242,
     "likes_missing": 1108,
     "followers_missing": 49745,
+    "followers_note": "Confirmed in data/clean.py: followers come from strictly before each post, but are missing for 49745/113242 rows. Views and likes were recorded in Oct-Nov 2019.",
     "all_timestamps_midnight_utc": true,
     "same_creator_same_timestamp_pairs": 23025,
     "own_stats_recorded_after_publish": 113242,
@@ -468,7 +477,7 @@
     ],
     "audit_use_llm": false,
     "audit_cache_present": false,
-    "followers_snapshot_caveat": "followers were recorded after publishing on 113242/113242 rows (after the test-period start dates).",
+    "followers_caveat": "followers come from strictly before each post (data/clean.py) but are missing for 49745/113242 rows.",
     "summary": {
       "wins": 8,
       "losses": 4,
@@ -897,7 +906,7 @@
         }
       }
     ],
-    "elapsed_seconds": 20.64
+    "elapsed_seconds": 21.61
   },
-  "elapsed_seconds": 29.66
+  "elapsed_seconds": 30.69
 }

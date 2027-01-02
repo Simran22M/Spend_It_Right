@@ -305,7 +305,11 @@ def test_chronological_split_ordering_and_no_overlap() -> None:
 
 
 def test_late_recorded_stats_audit_counts_and_excludes_followers() -> None:
-    """audit_post_publish_fields must flag both own and earlier late-recorded stats."""
+    """audit_post_publish_fields must flag late-recorded stats and keep followers excluded.
+
+    In data/clean.py, followers are looked up from before each post (missing on
+    49,745/113,242 rows), while views/likes carry the Oct-Nov 2019 crawl timestamp.
+    """
     base = pd.Timestamp("2026-01-01T00:00:00Z")
     posts = pd.DataFrame(
         [

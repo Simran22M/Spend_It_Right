@@ -10,8 +10,10 @@ At multiple start dates ``as_of`` inside the held-out test period:
 - Scores realized views over ``[as_of, as_of + horizon_days)`` chronologically for
   the booked post count; any booked post with no matching post counts as ``0`` views,
   and the count of creators who did not post is reported explicitly.
-- Notes prominently that ``followers`` in ``posts.csv`` were recorded at snapshot
-  time (after the test start dates).
+- Notes that ``followers`` in ``data/clean.py`` come from strictly before each
+  post (``datetime < published_at``), but are missing for 49,745 of 113,242 rows
+  (missing-follower creators fall back to ``cpm`` pricing and are omitted from
+  the most-followed ranking). Views and likes were crawled in Oct-Nov 2019.
 - Reuses ``data/processed/audit_brand_cache.json`` if present and defaults
   ``audit_use_llm=False`` so no large unapproved LLM batch is launched.
 
@@ -73,9 +75,10 @@ def build_most_followed_plan(
 ) -> dict[str, Any]:
     """Greedy baseline picking highest-follower creators under identical budget/limits.
 
-    Uses only rows already filtered to ``published_at < as_of``. Note: in
-    snapshot datasets, the ``followers`` column itself was recorded after
-    publishing/start dates (caveat reported alongside results).
+    Uses only rows already filtered to ``published_at < as_of``. In
+    ``data/clean.py``, ``followers`` come from strictly before each post
+    (``datetime < published_at``) but are missing for 49,745 of 113,242 rows;
+    creators without follower counts are omitted from this ranking.
     """
     price_map = {
         str(row.creator_id): float(row.price_inr)
@@ -214,12 +217,16 @@ def run_plan_backtest(
 
     posts = load_posts(input_path)
     max_post_ts = posts["published_at"].max()
-    # Snapshot-follower caveat check.
-    late_followers_rows = 0
-    if "stats_recorded_at" in posts.columns and "followers" in posts.columns:
-        late_followers_rows = int(
-            (posts["stats_recorded_at"].notna() & (posts["stats_recorded_at"] > posts["published_at"])).sum()
-        )
+    # Pre-post follower missingness note (confirmed in data/clean.py: datetime < published_at).
+    missing_followers_rows = (
+        int(pd.to_numeric(posts["followers"], errors="coerce").isna().sum())
+        if "followers" in posts.columns
+        else len(posts)
+    )
+    followers_note = (
+        f"followers come from strictly before each post (data/clean.py) "
+        f"but are missing for {missing_followers_rows}/{len(posts)} rows."
+    )
 
     plan_goal: dict[str, Any] = {} if goal is None else goal
     audit_cache_exists = audit_cache_path.exists()
@@ -230,10 +237,7 @@ def run_plan_backtest(
         f"Audit LLM enabled: {audit_use_llm} | "
         f"Audit cache present: {audit_cache_exists} ({audit_cache_path})"
     )
-    print(
-        f"CAVEAT: followers were recorded after publishing on "
-        f"{late_followers_rows:,}/{len(posts):,} rows (post-start-date snapshot)."
-    )
+    print(f"NOTE: {followers_note}")
 
     runs: list[dict[str, Any]] = []
     with tempfile.TemporaryDirectory() as tmpdir:
@@ -380,10 +384,7 @@ def run_plan_backtest(
         "price_formulas": list(price_formulas),
         "audit_use_llm": bool(audit_use_llm),
         "audit_cache_present": bool(audit_cache_exists),
-        "followers_snapshot_caveat": (
-            f"followers were recorded after publishing on {late_followers_rows}/{len(posts)} rows "
-            "(after the test-period start dates)."
-        ),
+        "followers_caveat": followers_note,
         "summary": {"wins": wins, "losses": losses, "ties": ties, "total_runs": len(runs)},
         "runs": runs,
         "elapsed_seconds": round(elapsed, 2),

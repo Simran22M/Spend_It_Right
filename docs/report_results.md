@@ -6,7 +6,7 @@ All numbers below come strictly from a single reproducible run of the saved mode
 python -m model.evaluate --input data/processed/posts.csv
 ```
 
-Full JSON output: [`model/artifacts/evaluate_results.json`](../model/artifacts/evaluate_results.json) (total runtime: `376.43s`, `seed=42`).
+Full JSON output: [`model/artifacts/evaluate_results.json`](../model/artifacts/evaluate_results.json) (cached rerun runtime: `30.69s`, `seed=42`). This document is maintained separately and is not overwritten by `model/evaluate.py`.
 
 ## Dataset & Split
 
@@ -78,36 +78,60 @@ Conformal calibration lifted test-set coverage from `0.749` to `0.820`, brought 
 
 ## Check 4 — Plan Backtest (`make_plan` Balanced vs Most-Followed)
 
+- **Current planner settings:** `wide_range_threshold = 8.0`, balanced `risk_penalty = 0.10`, `max_creator_share = 0.30`, `max_posts_per_creator = 2`. These settings were changed after the first test run, chosen from the spread of predictions, not from test results.
 - Budget: **INR 1,000,000**; horizon: **60 days**; audit run with **`use_llm=False`** (no audit cache existed; real-topic fallback used).
 - Both plans share the same budget, simulated prices (`blended`, `cpm`, `followers`), max `2` posts/creator, and `30%` max creator share cap. Booked creators who did not post inside the 60-day window count as **`0` views**.
-- **Overall record:** **`8` wins, `4` losses, `0` ties** (`12` runs) — `blended`: `3W–1L`, `cpm`: `1W–3L`, `followers`: `4W–0L`.
+- **Overall record (current settings):** **`8` wins, `4` losses, `0` ties** (`12` runs) — `blended`: `3W–1L`, `cpm`: `1W–3L`, `followers`: `4W–0L`.
 
 | `as_of` | Formula | `make_plan` views | `most_followed` views | `plan` spend | `mf` spend | `plan` no-post | `mf` no-post | In 80% `total_range` | Winner |
 | --- | --- | ---: | ---: | ---: | ---: | :---: | :---: | :---: | --- |
-| `2018-10-01` | `blended` | 629,258 | 137,569 | 1,000,000 | 1,000,000 | 4/33 | 0/5 | No (below `669,449`) | `make_plan` |
-| `2018-10-01` | `cpm` | 4,279,652 | 1,557,670 | 1,000,000 | 1,000,000 | 6/49 | 1/10 | No (above `1,970,563`) | `make_plan` |
-| `2018-10-01` | `followers` | 1,430,118 | 133,413 | 1,000,000 | 1,000,000 | 4/35 | 1/5 | Yes | `make_plan` |
-| `2018-12-01` | `blended` | 1,376,140 | 364,335 | 1,000,000 | 996,000 | 1/43 | 0/4 | Yes | `make_plan` |
-| `2018-12-01` | `cpm` | 1,342,599 | 16,680,472 | 1,000,000 | 1,000,000 | 3/40 | 1/9 | Yes | **`most_followed`** |
-| `2018-12-01` | `followers` | 2,064,990 | 220,018 | 999,000 | 1,000,000 | 1/30 | 0/4 | Yes | `make_plan` |
-| `2019-02-01` | `blended` | 2,128,841 | 260,978 | 1,000,000 | 1,000,000 | 2/38 | 0/5 | No (above `1,527,430`) | `make_plan` |
-| `2019-02-01` | `cpm` | 2,532,666 | 6,912,909 | 1,000,000 | 999,000 | 3/38 | 2/11 | No (above `1,905,212`) | **`most_followed`** |
-| `2019-02-01` | `followers` | 1,907,758 | 29,862 | 998,000 | 1,000,000 | 1/28 | 3/5 | No (above `1,336,257`) | `make_plan` |
-| `2019-04-01` | `blended` | 941,741 | 4,009,938 | 1,000,000 | 998,000 | 4/31 | 0/5 | Yes | **`most_followed`** |
-| `2019-04-01` | `cpm` | 2,364,580 | 3,655,855 | 1,000,000 | 999,000 | 9/44 | 1/10 | No (above `2,063,001`) | **`most_followed`** |
-| `2019-04-01` | `followers` | 880,852 | 122,220 | 999,000 | 999,000 | 3/26 | 2/4 | Yes | `make_plan` |
+| `2018-10-01` | `blended` | 2,523,706 | 137,569 | 1,000,000 | 1,000,000 | 1/12 | 0/5 | Yes | `make_plan` |
+| `2018-10-01` | `cpm` | 4,383,083 | 1,557,670 | 1,000,000 | 1,000,000 | 2/26 | 1/10 | Yes | `make_plan` |
+| `2018-10-01` | `followers` | 6,574,870 | 133,413 | 1,000,000 | 1,000,000 | 3/18 | 1/5 | Yes | `make_plan` |
+| `2018-12-01` | `blended` | 1,290,107 | 364,335 | 1,000,000 | 996,000 | 0/20 | 0/4 | No (below `1,443,730`) | `make_plan` |
+| `2018-12-01` | `cpm` | 893,212 | 16,680,472 | 1,000,000 | 1,000,000 | 1/18 | 1/9 | No (below `1,519,278`) | **`most_followed`** |
+| `2018-12-01` | `followers` | 2,479,158 | 220,018 | 1,000,000 | 1,000,000 | 0/21 | 0/4 | Yes | `make_plan` |
+| `2019-02-01` | `blended` | 1,446,064 | 260,978 | 1,000,000 | 1,000,000 | 4/19 | 0/5 | No (below `1,544,909`) | `make_plan` |
+| `2019-02-01` | `cpm` | 2,186,092 | 6,912,909 | 1,000,000 | 999,000 | 2/28 | 2/11 | No (below `2,266,780`) | **`most_followed`** |
+| `2019-02-01` | `followers` | 1,857,236 | 29,862 | 1,000,000 | 1,000,000 | 3/16 | 3/5 | No (below `3,305,420`) | `make_plan` |
+| `2019-04-01` | `blended` | 538,005 | 4,009,938 | 1,000,000 | 998,000 | 4/16 | 0/5 | No (below `1,425,196`) | **`most_followed`** |
+| `2019-04-01` | `cpm` | 1,653,259 | 3,655,855 | 1,000,000 | 999,000 | 7/30 | 1/10 | No (below `1,812,716`) | **`most_followed`** |
+| `2019-04-01` | `followers` | 1,776,102 | 122,220 | 1,000,000 | 999,000 | 5/15 | 2/4 | No (below `2,906,605`) | `make_plan` |
 
-- **Notable losses:** Under `cpm` pricing, `most_followed` won `3` of `4` start dates—most dramatically on `2018-12-01` (`16,680,472` vs `1,342,599` views)—because `make_plan`'s risk penalty and caps spread budget across more creators (`30–49` creators vs `4–11`) and avoid concentrated bets on high-variance mega-creators who occasionally spike. `make_plan` also lost `2019-04-01 blended` (`941,741` vs `4,009,938`).
-- **Plan `total_range` coverage:** Realized views landed inside `make_plan`'s simulated 80% `total_range` in **`6 / 12`** runs (`5` misses were **above** `high`, `1` miss was slightly **below** `low` on `2018-10-01 blended`).
+- **Notable losses:** Under `cpm` pricing, `most_followed` won `3` of `4` start dates—most dramatically on `2018-12-01` (`16,680,472` vs `893,212` views)—and also won `2019-04-01 blended` (`4,009,938` vs `538,005`).
+- **Plan `total_range` coverage (current settings):** Realized views landed inside `make_plan`'s simulated 80% `total_range` in **`4 / 12`** runs (all **`8`** misses were **below** `low`; `0` were above `high`).
+
+### Previous Run — Old Planner Settings (Reference Only)
+
+First run recorded before changing planner defaults (`ad75879`; old settings: `wide_range_threshold = 1.0`, `risk_penalty = 0.25`):
+
+- **Overall record (old settings):** **`8` wins, `4` losses, `0` ties** (`12` runs) — `blended`: `3W–1L`, `cpm`: `1W–3L`, `followers`: `4W–0L`.
+- **Plan `total_range` coverage (old settings):** **`6 / 12`** (`5` misses above `high`, `1` below `low`).
+
+| `as_of` | Formula | `make_plan` views (old) | `most_followed` views | `plan` no-post | `mf` no-post | In 80% `total_range` | Winner |
+| --- | --- | ---: | ---: | :---: | :---: | :---: | --- |
+| `2018-10-01` | `blended` | 629,258 | 137,569 | 4/33 | 0/5 | No | `make_plan` |
+| `2018-10-01` | `cpm` | 4,279,652 | 1,557,670 | 6/49 | 1/10 | No | `make_plan` |
+| `2018-10-01` | `followers` | 1,430,118 | 133,413 | 4/35 | 1/5 | Yes | `make_plan` |
+| `2018-12-01` | `blended` | 1,376,140 | 364,335 | 1/43 | 0/4 | Yes | `make_plan` |
+| `2018-12-01` | `cpm` | 1,342,599 | 16,680,472 | 3/40 | 1/9 | Yes | `most_followed` |
+| `2018-12-01` | `followers` | 2,064,990 | 220,018 | 1/30 | 0/4 | Yes | `make_plan` |
+| `2019-02-01` | `blended` | 2,128,841 | 260,978 | 2/38 | 0/5 | No | `make_plan` |
+| `2019-02-01` | `cpm` | 2,532,666 | 6,912,909 | 3/38 | 2/11 | No | `most_followed` |
+| `2019-02-01` | `followers` | 1,907,758 | 29,862 | 1/28 | 3/5 | No | `make_plan` |
+| `2019-04-01` | `blended` | 941,741 | 4,009,938 | 4/31 | 0/5 | Yes | `most_followed` |
+| `2019-04-01` | `cpm` | 2,364,580 | 3,655,855 | 9/44 | 1/10 | No | `most_followed` |
+| `2019-04-01` | `followers` | 880,852 | 122,220 | 3/26 | 2/4 | Yes | `make_plan` |
 
 ---
 
 ## Limitations
 
-1. **Late-recorded views, likes, and followers:** `stats_recorded_at > published_at` on **`113,242 / 113,242`** rows. All **`112,654 / 112,654`** rows with prior history rely on earlier posts whose `views` and `likes` were captured after the current post went live (snapshot leakage limit). Likewise, `followers` were recorded after the test-period start dates, affecting `blended`/`followers` pricing and the most-followed baseline.
-2. **Date-only timestamps:** All **`113,242`** timestamps are midnight UTC (`00:00:00`), so `hour` carries no signal (dropped) and there are **`23,025`** same-creator, same-timestamp pairs whose intra-day order is unknown.
-3. **No comments:** `comments` is missing on **`113,242 / 113,242`** rows (comment features dropped from the model; comment-ratio checks skipped by `audit`). Also missing: `1,108` `likes` values and `49,745` `followers` values.
-4. **Small LLM sample:** Check 2 evaluates only **`50`** test posts (though all `50/50` answered with `0` errors), so sampling variance on that comparison is much wider than on the full `16,966`-row test set.
-5. **Calibration fit on the tuning split:** The conformal offsets (`q_lo = +0.3878`, `q_hi = +0.0151`) were fit on the same validation split used earlier for early stopping and hyperparameter selection rather than a separate held-out calibration split.
-6. **`p50` bias:** On the test set, LightGBM `p50` slightly over-predicts on average: mean bias `pred - actual = +0.1698` (`log1p views`), median bias `+0.1328`, and **`P(y <= p50) = 0.559`** (ideal `0.500`). Prev-10 median shows a similar drift (`mean bias +0.2055`, `P(y <= pred) = 0.553`), reflecting view decay / snapshot effects over time.
-7. **Simulated prices & non-LLM audit in backtest:** Prices in Check 4 are **simulated** INR values (`simulated = true`), and `audit()` ran with `use_llm=False` (real-topic fallback for `brand_tags`).
+1. **Late-recorded views and likes (past stats):** `stats_recorded_at` runs from **`2019-10-29` to `2019-11-23`** (Oct–Nov 2019, after the `2019-07-01` prediction date and after publishing on **`113,242 / 113,242`** rows). All **`112,654 / 112,654`** rows with prior history therefore rely on earlier posts whose `views` and `likes` reflect later-accumulated snapshot counts.
+2. **Pre-post followers (missingness, not late-recording):** Confirmed in `data/clean.py` (`FollowerLookup.get_followers_before`), `followers` are looked up strictly from **before** each post (`datetime < published_at`), but are missing for **`49,745 / 113,242`** rows. `followers` remain excluded from the LightGBM model; in Check 4, creators without followers fall back to `cpm` pricing (`1` creator per follower-based start date) and are omitted from the most-followed ranking.
+3. **Date-only timestamps:** All **`113,242`** timestamps are midnight UTC (`00:00:00`), so `hour` carries no signal (dropped) and there are **`23,025`** same-creator, same-timestamp pairs whose intra-day order is unknown.
+4. **No comments:** `comments` is missing on **`113,242 / 113,242`** rows (comment features dropped from the model; comment-ratio checks skipped by `audit`). Also missing: `1,108` `likes` values.
+5. **Small LLM sample:** Check 2 evaluates only **`50`** test posts (though all `50/50` answered with `0` errors), so sampling variance on that comparison is much wider than on the full `16,966`-row test set.
+6. **Calibration fit on the tuning split:** The conformal offsets (`q_lo = +0.3878`, `q_hi = +0.0151`) were fit on the same validation split used earlier for early stopping and hyperparameter selection rather than a separate held-out calibration split.
+7. **`p50` bias:** On the test set, LightGBM `p50` slightly over-predicts on average: mean bias `pred - actual = +0.1698` (`log1p views`), median bias `+0.1328`, and **`P(y <= p50) = 0.559`** (ideal `0.500`). Prev-10 median shows a similar drift (`mean bias +0.2055`, `P(y <= pred) = 0.553`), reflecting view decay / snapshot effects over time.
+8. **Simulated prices, non-LLM audit, and post-first-run planner settings:** Prices in Check 4 are **simulated** INR values (`simulated = true`), and `audit()` ran with `use_llm=False` (real-topic fallback for `brand_tags`). Planner settings (`wide_range_threshold = 8.0`, balanced `risk_penalty = 0.10`) were changed after the first test run based on the spread of predictions, not test results; the old-settings run (`8W–4L`, `6/12` in `total_range`) is kept above for reference.
