@@ -15,7 +15,7 @@
   ],
   "audit_use_llm": false,
   "audit_cache_present": false,
-  "followers_snapshot_caveat": "followers were recorded after publishing on 113242/113242 rows (after the test-period start dates).",
+  "followers_caveat": "followers come from strictly before each post (data/clean.py) but are missing for 49745/113242 rows.",
   "summary": {
     "wins": 8,
     "losses": 4,
@@ -444,5 +444,5 @@
       }
     }
   ],
-  "elapsed_seconds": 20.64
+  "elapsed_seconds": 21.61
 }

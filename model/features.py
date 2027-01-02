@@ -7,12 +7,14 @@ Guardrails (per docs/RULES.md and shared/schema.md):
 - Target formula: ``log((views + 1) / (prev_views_median_10 + 1))``.
   The ``+1`` smoothing is our own choice (not specified in the playbook) to
   keep the log finite when observed views or the prior median is zero.
-- Known leakage limit: in scraped/snapshot datasets, ``stats_recorded_at`` is
-  often later than the post's ``published_at``. That affects both a post's own
-  ``followers`` (excluded from default features when late-recorded) AND earlier
-  posts' ``views``, ``likes``, and ``comments`` if those counts were captured
-  after the current post went live. ``audit_post_publish_fields`` measures and
-  reports how many rows are affected so this limitation stays visible.
+- Known leakage limit: in ``data/clean.py``, ``stats_recorded_at`` records
+  when ``views`` and ``likes`` were crawled (Oct-Nov 2019, after publishing).
+  Earlier posts' ``views`` and ``likes`` therefore reflect later-accumulated
+  snapshot counts. By contrast, ``followers`` is looked up strictly before
+  each post (``datetime < published_at``), though it is missing for 49,745 of
+  113,242 rows; it remains excluded from default features.
+  ``audit_post_publish_fields`` measures and reports late-recorded stats so
+  this limitation stays visible.
 """
 
 from __future__ import annotations
@@ -178,9 +180,11 @@ def audit_post_publish_fields(
     """Flag fields recorded after publishing, including late prior-post stats.
 
     Checks two distinct issues using ``stats_recorded_at``:
-    1. A post's own ``followers`` (and engagement stats) recorded after its own
-       ``published_at``. When true, ``followers`` is excluded from default
-       features to avoid leaking future audience growth.
+    1. A post's own ``stats_recorded_at`` recorded after its own
+       ``published_at`` (in ``data/clean.py`` this tracks when ``views`` and
+       ``likes`` were crawled, while ``followers`` comes from strictly before
+       each post and is missing on many rows). ``followers`` still remains
+       excluded from default features.
     2. An earlier post's ``views``, ``likes``, or ``comments`` recorded after a
        *later* post's ``published_at``. Because creator history features and the
        baseline use those earlier posts' metrics, this is a real-world leakage
@@ -247,8 +251,9 @@ def audit_post_publish_fields(
     else:
         if own_after > 0:
             notes.append(
-                f"{own_after}/{n_rows} rows have stats_recorded_at > published_at; "
-                "followers is excluded from default features to avoid leaking future growth."
+                f"{own_after}/{n_rows} rows have stats_recorded_at > published_at "
+                "(views/likes crawl timestamp); followers comes from before each post "
+                "in data/clean.py (missing where unavailable) and stays excluded from default features."
             )
         if own_missing > 0:
             notes.append(
@@ -383,8 +388,9 @@ def build_features(
     Note: ``smoothing = 1.0`` (the ``+1`` term) is our own choice to handle
     zero view counts/medians safely; it is not specified by the playbook.
 
-    ``followers`` is excluded unless ``include_followers=True`` because it is
-    frequently recorded after publishing (see ``audit_post_publish_fields``).
+    ``followers`` is excluded unless ``include_followers=True`` (in
+    ``data/clean.py``, followers come from before each post but are missing
+    for 49,745 of 113,242 rows; see ``audit_post_publish_fields``).
     """
     if median_window < 1 or recent_avg_window < 1:
         raise ValueError("Window sizes must be >= 1.")

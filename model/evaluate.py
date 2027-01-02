@@ -13,8 +13,8 @@ conformal calibration (``calibration.json``) and runs all four final checks:
   4. Test-period plan backtest (``make_plan`` balanced vs most-followed under
      identical budget, prices, and limits; ``audit`` run with ``use_llm=False``).
 
-Saves all numbers to ``model/artifacts/evaluate_results.json`` so
-``docs/report_results.md`` can cite this single run verbatim.
+Saves all numbers to ``model/artifacts/evaluate_results.json`` (never
+overwrites ``docs/report_results.md`` so narrative notes stay preserved).
 
 Usage:
     python -m model.evaluate --input data/processed/posts.csv
@@ -66,6 +66,12 @@ from model.plan_test import (
     DEFAULT_PRICE_FORMULAS,
     DEFAULT_START_DATES,
     run_plan_backtest,
+)
+from planner.plan import (
+    DEFAULT_MAX_CREATOR_SHARE,
+    DEFAULT_MAX_POSTS_PER_CREATOR,
+    DEFAULT_RISK_PENALTY,
+    DEFAULT_WIDE_RANGE_THRESHOLD,
 )
 from model.train_lgbm import (
     DEFAULT_OUTPUT_DIR,
@@ -421,19 +427,38 @@ def run_evaluation(
     )
     same_ts_pairs = int(posts.duplicated(subset=["creator_id", "published_at"]).sum())
 
+    stats_min = None
+    stats_max = None
+    if "stats_recorded_at" in posts.columns and posts["stats_recorded_at"].notna().any():
+        stats_min = posts["stats_recorded_at"].min().date().isoformat()
+        stats_max = posts["stats_recorded_at"].max().date().isoformat()
+
     elapsed = time.perf_counter() - t_start
     payload: dict[str, Any] = {
         "input_path": str(input_path),
         "seed": seed,
+        "planner_settings": {
+            "risk_penalty": DEFAULT_RISK_PENALTY,
+            "wide_range_threshold": DEFAULT_WIDE_RANGE_THRESHOLD,
+            "max_creator_share": DEFAULT_MAX_CREATOR_SHARE,
+            "max_posts_per_creator": DEFAULT_MAX_POSTS_PER_CREATOR,
+        },
         "dataset": {
             "total_rows": int(len(posts)),
             "creators": int(posts["creator_id"].nunique()),
             "topics": int(posts["topic"].nunique()),
             "min_date": posts["published_at"].min().date().isoformat(),
             "max_date": posts["published_at"].max().date().isoformat(),
+            "stats_recorded_at_min": stats_min,
+            "stats_recorded_at_max": stats_max,
             "comments_missing": n_comments_missing,
             "likes_missing": n_likes_missing,
             "followers_missing": n_followers_missing,
+            "followers_note": (
+                f"Confirmed in data/clean.py: followers come from strictly before each post, "
+                f"but are missing for {n_followers_missing}/{len(posts)} rows. "
+                "Views and likes were recorded in Oct-Nov 2019."
+            ),
             "all_timestamps_midnight_utc": all_midnight_utc,
             "same_creator_same_timestamp_pairs": same_ts_pairs,
             "own_stats_recorded_after_publish": int(audit.own_stats_recorded_after_publish),
